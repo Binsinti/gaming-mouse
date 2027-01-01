@@ -90,25 +90,32 @@ def say(*a):
     s = ' '.join(str(x) for x in a); REPORT.append(s); print(s, flush=True)
 
 # ---------------------------- board data ----------------------------
+def need(ok, what):
+    if not ok: print('ERROR in %s: %s' % (os.path.normpath(PCB), what), flush=True); raise SystemExit(1)   # FreeCAD hides SystemExit's own text
 def parse(s):
     st = [[]]
     for m in re.finditer(r'\(|\)|"((?:[^"\\]|\\.)*)"|[^\s()]+', s):
         t = m.group(0)
         if t == '(': st.append([])
-        elif t == ')': x = st.pop(); st[-1].append(x)
+        elif t == ')': need(len(st) > 1, 'damaged file, one bracket too many'); x = st.pop(); st[-1].append(x)
         else: st[-1].append(m.group(1) if m.group(1) is not None else t)
+    need(len(st) == 1 and st[0] and st[0][0][:1] == ['kicad_pcb'], 'this is not a complete KiCad board file')
     return st[0][0]
 def g(n, k): return [x for x in n if isinstance(x, list) and x and x[0] == k]
-root = parse(open(PCB, encoding='utf8').read())
-pts = [tuple(map(float, q[1:3])) for k in ('gr_line', 'gr_arc') for e in g(root, k) if g(e, 'layer')[0][1] == 'Edge.Cuts'
+need(os.path.isfile(PCB), 'file not found')
+with open(PCB, encoding='utf8') as fh: root = parse(fh.read())
+pts = [tuple(map(float, q[1:3])) for k in ('gr_line', 'gr_arc') for e in g(root, k) if ['layer', 'Edge.Cuts'] in e
        for w in ('start', 'end') for q in g(e, w)]
+need(pts, 'the board has no outline (Edge.Cuts)')
 X0, X1 = min(p[0] for p in pts), max(p[0] for p in pts); Y0, Y1 = min(p[1] for p in pts), max(p[1] for p in pts)
 BW, BL = X1 - X0, Y1 - Y0
-PCB_T = float(g(g(root, 'general')[0], 'thickness')[0][1])
+_t = [t for n in g(root, 'general') for t in g(n, 'thickness')]; need(_t, 'the board thickness is missing'); PCB_T = float(_t[0][1])
 FP = {}
 for f in g(root, 'footprint'):
-    ref = [p[2] for p in g(f, 'property') if p[1] == 'Reference'][0]
+    ref = next((p[2] for p in g(f, 'property') if p[1] == 'Reference'), None)
     a = [float(v) for v in g(f, 'at')[0][1:]]; FP[ref] = (a[0], a[1], math.radians(a[2]) if len(a) > 2 else 0.0, f)
+_missing = [r for r in 'H1 H2 H3 H4 J1 U4 U7 D2 SW9 SW10 SW11 SW12 SW13 SW14 SW15 SW16'.split() if r not in FP]
+need(not _missing, 'these parts are missing: ' + ', '.join(_missing))
 def bxy(ref, lx=0.0, ly=0.0):
     """footprint-local point -> board mm from the rear-left corner (y towards the front)"""
     x, y, r, _ = FP[ref]
@@ -402,5 +409,5 @@ views = [('Left side: on/off opening, light hole', render([(TT, SH, 1), (TB, BC,
 sheet = Image.new('RGB', (1800, 1860), 'white'); dr = ImageDraw.Draw(sheet)
 for i, (n, im) in enumerate(views): sheet.paste(im, (900*(i % 2), 620*(i//2))); dr.text((900*(i % 2)+15, 620*(i//2)+12), n, fill=(20, 20, 20), font_size=24)
 sheet.save(os.path.join(OUT, 'preview.png'))
-open(os.path.join(OUT, 'check_report.txt'), 'w', encoding='utf8').write('\n'.join(REPORT)+'\n')
+with open(os.path.join(OUT, 'check_report.txt'), 'w', encoding='utf8') as fh: fh.write('\n'.join(REPORT)+'\n')
 stage('done')
