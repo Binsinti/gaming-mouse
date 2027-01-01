@@ -1,0 +1,58 @@
+# Gaming mouse V1
+
+A wireless gaming mouse designed from scratch: the circuit, the board, a 3D-printable shell and a first hardware-test program.
+
+> **Status: designed, not built.** The board has not been ordered and the shell has not been printed. It passes KiCad's checks, but nothing here has been tested on real hardware.
+
+![3D view of the circuit board](docs/board.png)
+
+## The board
+
+48 × 90 mm, two layers, drawn in KiCad 10.
+
+| Job | Part |
+|---|---|
+| Processor and radio | Raytac MDBT50Q-1MV2 (Nordic nRF52840) |
+| Motion sensor | PixArt PAW3395 |
+| Battery charging | Microchip MCP73871, charging from USB-C |
+| 3.0 V main supply | Torex XC6220B301 |
+| 1.9 V sensor supply | TI TLV70019 |
+| USB protection | USBLC6-2SC6 and SMAJ5.0A |
+| Left and right click | Omron D2FC-F-7N |
+| Scroll wheel | Alps EC10E1220501, 24 steps per turn |
+| Other controls | Two side buttons, DPI button, scroll click, on/off switch |
+| Programming | Tag-Connect TC2030 pads on the back |
+
+- [Schematic (PDF)](docs/schematic.pdf)
+- [Parts list (CSV)](docs/bom.csv)
+- [Top view](docs/board-top.png) and [routing on both sides](docs/routing.png)
+
+KiCad's design rule check reports no errors, no unconnected pins and no differences between schematic and board. Two custom rules allow tighter spacing at the sensor cutout (0.45 mm) and the USB-C locating holes (about 0.2 mm). **Confirm both with the board maker before ordering.**
+
+Tracks were routed with FreeRouting, then checked in KiCad.
+
+## The shell
+
+![Shell from several angles, with the board inside](shell-cad/v8/preview.png)
+
+Two printed parts, about 62 × 118 × 39 mm. A Python script builds them in FreeCAD and reads the hole and switch positions from the KiCad board, so the script can be rerun when the board changes. See [shell-cad](shell-cad/README.md).
+
+## The firmware
+
+A Zephyr program for checking a newly built board: buttons, wheel, sensor connection and battery reading. **It is not mouse firmware yet.** It doesn't move the cursor or use the radio. See [firmware](firmware/README.md).
+
+## Open it
+
+Open `GAMING-MOUSE-V1.kicad_pro` in KiCad 10. The project's own symbols and footprints are in `lib`, along with the 3D models that KiCad doesn't supply.
+
+## Still to do
+
+- Measure the height between the sensor lens and the board. The shell uses an assumed 3.4 mm.
+- Choose a battery and a scroll wheel. Neither is settled, and the shell has no battery space reserved.
+- Add shell openings for the side and DPI buttons, a support for the wheel, and recesses for the feet.
+- Order a board and run the hardware test.
+- Write the real firmware: tracking, USB mouse and wireless.
+
+## Credits
+
+The PAW3395 footprint comes from [badjeff/paw3395-pcb](https://github.com/badjeff/paw3395-pcb), under the CERN-OHL-P v2 licence included beside it. Other downloaded symbols, footprints and 3D models belong to their makers and stay under their terms.

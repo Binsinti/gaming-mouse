@@ -1,0 +1,134 @@
+/*
+ * GAMING-MOUSE-V1 (Raytac MDBT50Q-1MV2 / nRF52840).
+ * Pin numbers follow the nets on U4 in mcu.kicad_sch.
+ */
+/dts-v1/;
+#include <nordic/nrf52840_qiaa.dtsi>
+#include <zephyr/dt-bindings/pinctrl/nrf-pinctrl.h>
+
+/ {
+	model = "GAMING-MOUSE-V1";
+	compatible = "custom,gaming-mouse-v1";
+
+	chosen {
+		zephyr,sram = &sram0;
+		zephyr,flash = &flash0;
+		zephyr,console = &cdc_acm_uart0;
+	};
+
+	/* Every switch connects its pin to GND, so pressed = low. */
+	keys: keys {
+		compatible = "gpio-keys";
+
+		mouse1: mouse1 {
+			gpios = <&gpio0 19 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "Mouse 1 / left click (SW9)";
+		};
+		mouse2: mouse2 {
+			gpios = <&gpio0 20 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "Mouse 2 / right click (SW10)";
+		};
+		mouse3: mouse3 {
+			gpios = <&gpio0 21 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "Mouse 3 / side button (SW11)";
+		};
+		mouse4: mouse4 {
+			gpios = <&gpio0 22 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "Mouse 4 / side button (SW12)";
+		};
+		dpi: dpi {
+			gpios = <&gpio0 23 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "DPI (SW13)";
+		};
+		scroll_click: scroll_click {
+			gpios = <&gpio0 24 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "Scroll click (SW14)";
+		};
+	};
+
+	zephyr,user {
+		enc-a-gpios = <&gpio0 25 (GPIO_PULL_UP | GPIO_ACTIVE_HIGH)>;
+		enc-b-gpios = <&gpio0 26 (GPIO_PULL_UP | GPIO_ACTIVE_HIGH)>;
+		sensor-ncs-gpios = <&gpio0 13 GPIO_ACTIVE_LOW>;
+		sensor-nreset-gpios = <&gpio0 27 GPIO_ACTIVE_LOW>;
+		sensor-motion-gpios = <&gpio0 17 GPIO_ACTIVE_HIGH>;
+		io-channels = <&adc 0>;
+	};
+};
+
+&gpio0 {
+	status = "okay";
+};
+
+&gpiote {
+	status = "okay";
+};
+
+&flash0 {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		storage_partition: partition@f8000 {
+			label = "storage";
+			reg = <0x000f8000 0x00008000>;
+		};
+	};
+};
+
+&pinctrl {
+	spi1_default: spi1_default {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 0, 14)>,
+				<NRF_PSEL(SPIM_MOSI, 0, 15)>,
+				<NRF_PSEL(SPIM_MISO, 0, 16)>;
+		};
+	};
+
+	spi1_sleep: spi1_sleep {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 0, 14)>,
+				<NRF_PSEL(SPIM_MOSI, 0, 15)>,
+				<NRF_PSEL(SPIM_MISO, 0, 16)>;
+			low-power-enable;
+		};
+	};
+};
+
+/* PAW3395. Chip select is driven by the application, which has to pause
+ * between the address and data bytes while it stays low.
+ */
+&spi1 {
+	compatible = "nordic,nrf-spim";
+	status = "okay";
+	pinctrl-0 = <&spi1_default>;
+	pinctrl-1 = <&spi1_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+/* Battery divider R7/R8 on P0.02 (AIN0). */
+&adc {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	status = "okay";
+
+	channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1_6";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 40)>;
+		zephyr,input-positive = <NRF_SAADC_AIN0>;
+		zephyr,resolution = <12>;
+		zephyr,oversampling = <4>;
+	};
+};
+
+zephyr_udc0: &usbd {
+	compatible = "nordic,nrf-usbd";
+	status = "okay";
+
+	cdc_acm_uart0: cdc_acm_uart0 {
+		compatible = "zephyr,cdc-acm-uart";
+	};
+};

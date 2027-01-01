@@ -1,0 +1,6 @@
+board:
+  name: gaming_mouse_v1
+  full_name: GAMING-MOUSE-V1
+  vendor: others
+  socs:
+    - name: nrf52840

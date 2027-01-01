@@ -1,0 +1,10 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "TYPE-C-31-M-12") (type "KiCad") (uri "${KIPRJMOD}/lib/symbols/TYPE-C-31-M-12.kicad_sym") (options "") (descr ""))
+	(lib (name "MCP73831T-2ATI_OT") (type "KiCad") (uri "${KIPRJMOD}/lib/symbols/MCP73831T-2ATI_OT.kicad_sym") (options "") (descr ""))
+	(lib (name "XC6220B331PR-G") (type "KiCad") (uri "${KIPRJMOD}/lib/symbols/XC6220B331PR-G.kicad_sym") (options "") (descr ""))
+	(lib (name "MDBT50Q-1MV2") (type "KiCad") (uri "${KIPRJMOD}/lib/symbols/MDBT50Q-1MV2.kicad_sym") (options "") (descr ""))
+	(lib (name "USBLC6-2SC6") (type "KiCad") (uri "${KIPRJMOD}/lib/symbols/USBLC6-2SC6.kicad_sym") (options "") (descr ""))
+	(lib (name "MCP73871-2CCI_ML") (type "KiCad") (uri "${KIPRJMOD}/lib/symbols/MCP73871-2CCI_ML.kicad_sym") (options "") (descr ""))
+	(lib (name "mouse-parts") (type "KiCad") (uri "${KIPRJMOD}/lib/symbols/mouse-parts.kicad_sym") (options "") (descr ""))
+)

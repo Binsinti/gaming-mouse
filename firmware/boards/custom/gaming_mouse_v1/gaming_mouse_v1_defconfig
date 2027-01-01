@@ -1,0 +1,9 @@
+CONFIG_ARM_MPU=y
+CONFIG_HW_STACK_PROTECTION=y
+CONFIG_GPIO=y
+CONFIG_SERIAL=y
+CONFIG_CONSOLE=y
+CONFIG_UART_CONSOLE=y
+
+# This board has no 32.768 kHz crystal, so use the chip's internal oscillator.
+CONFIG_CLOCK_CONTROL_NRF_K32SRC_RC=y

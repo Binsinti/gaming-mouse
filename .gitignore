@@ -1,0 +1,18 @@
+# KiCad: local state, locks and backups
+*.kicad_prl
+*.lck
+~*
+_autosave-*
+*-backups/
+.history/
+fp-info-cache
+*.bak
+
+# Manufacturer datasheets: get them from the manufacturer
+*datasheet*.pdf
+
+# FreeCAD, Python, Zephyr
+*.FCBak
+*.FCStd1
+__pycache__/
+build/

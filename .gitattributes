@@ -1,0 +1,4 @@
+*.step -text
+*.stl -text
+*.FCStd binary
+*.hex -text

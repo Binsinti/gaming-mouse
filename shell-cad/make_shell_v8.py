@@ -1,0 +1,406 @@
+# 3D-printable shell v8 for GAMING-MOUSE-V1: v7 shape, plus openings for the on/off switch and the charging light (board of 2026-12-31).
+# The surface is our own set of curves below; no product surface is traced or imported.
+# Run:  "C:\Program Files\FreeCAD 26.3\bin\freecadcmd.exe" make_shell_v8.py
+# Axes: X = left(-)/right(+) from the mouse centre line, Y = 0 at the rear .. LENGTH at the front,
+#       Z = 0 at the desk surface.  All mm.  Reads the KiCad board, never writes to it.
+import os, re, math, time
+import numpy as np
+import FreeCAD as App, Part, MeshPart
+from FreeCAD import Vector as V
+
+# ============================ PARAMETERS ============================
+# [M] = measurement / published figure, [A] = assumption, [B] = read from the board
+LENGTH        = 118.3   # [A] overall length
+PROFILE       = ((0, 8.0), (5, 15.2), (13.5, 24.3), (24, 31.7), (36, 36.9), (47, 38.9), (59, 38.7),
+                 (66, 37.3), (72, 35.3), (80, 31.9), (89.7, 27.2), (100, 22.5), (109, 18.5), (118.3, 14.5))
+                        # [A] (y, height) along the centre line, after the user's outline sketch. Kept 1-2 mm below the
+                        #     sketch at the wheel, or the 24 mm wheel would be buried
+FRONT_ROLL    = 2.0     # [A] radius of the front top edge
+TAIL_Z        = 7.5     # [A] height of the tail tip
+TAIL_SOLID    = 4.0     # [A] tail tip left solid up to about here (the hollow would fold over itself)
+TAIL_IN       = 6.0     # [A] tail undercut at the desk
+NOSE_Z        = 12.5    # [A] height of the nose tip
+CHIN          = 5.5     # [A] nose undercut at the desk
+REAR_W        = 62.2    # [A] widest outside width
+REAR_ROUND    = 32.4    # [A] length of the rounded rear end; widest point is here
+GRIP_W        = 58.4    # [A] narrowest outside width
+GRIP_Y        = 56.0    # [A] narrowest point, from the rear
+FRONT_W       = 59.6    # [A] outside width at the front
+FRONT_FLARE_Y = 88.0    # [A] where the front flare reaches full width
+FRONT_LEN     = 17.0    # [A] length over which the front sweeps back, seen from above
+FRONT_P       = 2.2     # [A] front sweep: lower = more pointed
+FRONT_Q       = 2.6     # [A] front corners: lower = rounder, higher = squarer
+GROOVE_W      = 8.3     # [A] width of the groove the wheel sits in
+GROOVE_D      = 1.3     # [A] depth of that groove
+GROOVE_REAR   = (63.0, 75.0, 84.0)          # [A] behind the wheel: starts, full depth, ends
+GROOVE_FRONT  = (95.6, 105.0, 115.5)        # [A] in front of it: starts, full depth until, fades out
+SECTION_N     = ((0, 2.2), (38, 2.35), (62, 2.8), (92, 3.8), (118, 4.0))  # [A] (y, squareness) of the cross-section
+LEAN          = 1.0     # [A] sides tuck in this much at the bottom, from the grip forwards
+LEAN_Z        = 15.0    # [A] height where the tuck ends
+DISH          = 0.8     # [A] shallow finger groove on each main button
+DISH_X        = 17.0    # [A] groove centre from the centre line
+WALL          = 1.6     # [A] shell wall
+BASE_T        = 1.6     # [A] base plate thickness
+BOARD_FRONT   = 8.6     # [A] board front edge to the front tip of the shell
+FRONT_POST_D  = 4.2     # [A] front standoffs, slimmer to clear the chin
+POST_D        = 5.0     # [A] screw post / standoff diameter
+PILOT_D       = 1.6     # [A] self-tapping pilot for M2
+SCREW_D       = 2.4     # [A] M2 clearance hole
+HEAD_D        = 4.4     # [A] M2 head counterbore diameter
+HEAD_H        = 1.5     # [A] M2 head counterbore depth
+PILOT_L       = 8.0     # [A] pilot depth in the rear shell posts
+FOOT_T        = 0.8     # [A] PTFE feet thickness
+LENS_RECESS   = 0.0     # [A] pocket under the lens; lowers the lens. gap = FOOT_T + BASE_T - LENS_RECESS
+LENS_GAP_RANGE= (2.2, 2.6)  # [M] PixArt PAW3395 lens plane to surface, typical 2.4
+LENS_TO_PCB   = 3.4     # [A] CRITICAL: lens reference plane to underside of the board. MEASURE THIS
+SENSOR_OPEN   = (9.0, 12.0)  # [A] sensor opening X, Y. Replace with the lens datasheet's shape
+USB_OPEN      = (12.8, 6.8) # [A] USB-C opening width, height (room for the cable's plastic grip)
+USB_BODY      = (8.94, 7.3, 3.26)  # [A] USB-C socket width, depth, height
+WHEEL_D       = 24.0    # [A] UNCONFIRMED wheel diameter
+WHEEL_W       = 6.0     # [A] UNCONFIRMED wheel width
+WHEEL_CLR     = 1.0     # [A] clearance around the wheel
+AXIS_H        = 9.0     # [M] Alps encoder shaft height above the board
+ENC_TOP       = 12.6    # [M] Alps encoder top above the board (9 + 3.6)
+BTN_GAP       = 0.5     # [A] split line between buttons and centre strip
+EDGE_GAP      = (0.7, 2.0) # [A] button edge gap at the hinge / at the front (the front moves most when pressed)
+HINGE_Y       = 66.0    # [A] main button hinge, from the rear
+STRIP_W       = 16.0    # [A] fixed strip between the buttons (centre to centre of the gaps)
+SKIRT         = (5.7, 4.6) # [A] button edge depth below the top line, at the hinge / front
+SW_BODY       = 6.5     # [M] main switch body height above the board (Omron D2F drawing: 1.5 + 5)
+SW_H          = 7.35    # [M] its button when not pressed: the D2FC footprint file gives 7.35 max; it clicks at 7.0 +-0.3 (D2F drawing)
+SW_BTN        = -1.95   # [M] its button is this far from the middle pin, towards pin 1 (COM)
+PLUNGER_D     = 4.0     # [A] plunger post diameter
+PLUNGER_GAP   = 0.1     # [A] air gap between plunger post and switch
+HOOK_Y        = 94.0    # [A] centre of the two front snap hooks
+HOOK_L        = 8.0     # [A] hook length
+HOOK_T        = 1.2     # [A] hook thickness
+LIGHT_D       = 1.9     # [A] light hole above the charging LED; takes a piece of clear 1.75 mm filament as a light pipe
+LIGHT_X       = 5.9     # [A] its centre, right of the centre line (LED itself is at 6.2; this keeps clear of the button gap)
+PWR_IN        = (8.0, 4.0)  # [A] on/off switch opening, length x height, inside face
+PWR_OUT       = (11.0, 7.0) # [A] same, outside face: flares out so a fingertip or pen reaches the slider
+PWR_Z         = 0.7     # [A] slider centre above the board
+MIN_FEATURE   = 1.2     # report anything thinner than this
+# ====================================================================
+
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, 'v8'); os.makedirs(OUT, exist_ok=True)
+PCB  = os.path.join(HERE, '..', 'GAMING-MOUSE-V1.kicad_pcb')
+REPORT = []; T0 = time.time()
+def stage(n): print('   [%5.1f s] %s' % (time.time()-T0, n), flush=True)
+def say(*a):
+    s = ' '.join(str(x) for x in a); REPORT.append(s); print(s, flush=True)
+
+# ---------------------------- board data ----------------------------
+def parse(s):
+    st = [[]]
+    for m in re.finditer(r'\(|\)|"((?:[^"\\]|\\.)*)"|[^\s()]+', s):
+        t = m.group(0)
+        if t == '(': st.append([])
+        elif t == ')': x = st.pop(); st[-1].append(x)
+        else: st[-1].append(m.group(1) if m.group(1) is not None else t)
+    return st[0][0]
+def g(n, k): return [x for x in n if isinstance(x, list) and x and x[0] == k]
+root = parse(open(PCB, encoding='utf8').read())
+pts = [tuple(map(float, q[1:3])) for k in ('gr_line', 'gr_arc') for e in g(root, k) if g(e, 'layer')[0][1] == 'Edge.Cuts'
+       for w in ('start', 'end') for q in g(e, w)]
+X0, X1 = min(p[0] for p in pts), max(p[0] for p in pts); Y0, Y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+BW, BL = X1 - X0, Y1 - Y0
+PCB_T = float(g(g(root, 'general')[0], 'thickness')[0][1])
+FP = {}
+for f in g(root, 'footprint'):
+    ref = [p[2] for p in g(f, 'property') if p[1] == 'Reference'][0]
+    a = [float(v) for v in g(f, 'at')[0][1:]]; FP[ref] = (a[0], a[1], math.radians(a[2]) if len(a) > 2 else 0.0, f)
+def bxy(ref, lx=0.0, ly=0.0):
+    """footprint-local point -> board mm from the rear-left corner (y towards the front)"""
+    x, y, r, _ = FP[ref]
+    return (x + lx*math.cos(r) + ly*math.sin(r) - X0, Y1 - (y - lx*math.sin(r) + ly*math.cos(r)))
+def padmid(ref):
+    p = [[float(v) for v in g(q, 'at')[0][1:3]] for q in g(FP[ref][3], 'pad')]
+    return bxy(ref, (min(a[0] for a in p)+max(a[0] for a in p))/2, (min(a[1] for a in p)+max(a[1] for a in p))/2)
+YB = LENGTH - BOARD_FRONT - BL                      # board rear edge in shell Y
+def S(p): return (p[0] - BW/2, p[1] + YB)            # board -> shell XY
+HOLES  = {h: bxy(h) for h in ('H1', 'H2', 'H3', 'H4')}
+OPT    = bxy('U7', 5.35, 5.66)                       # optical centre is 5.35/5.66 from pin 1 (PixArt fig. 4)
+USB    = bxy('J1', 0, 2.6)                           # socket face, from the footprint's body outline
+ENC    = bxy('SW15'); WHEEL = (BW/2, ENC[1])         # wheel on the centre line, on the encoder axis
+KEEP   = None
+for z in g(root, 'zone'):
+    if g(z, 'keepout'):
+        q = [tuple(map(float, p[1:3])) for p in g(g(g(z, 'polygon')[0], 'pts')[0], 'xy')]
+        KEEP = (min(p[0] for p in q)-X0, Y1-max(p[1] for p in q), max(p[0] for p in q)-X0, Y1-min(p[1] for p in q))
+
+# ----------------------------- heights ------------------------------
+Z_BASE0 = FOOT_T; Z_BASE1 = FOOT_T + BASE_T
+LENS_GAP = Z_BASE1 - LENS_RECESS
+Z_PCB0 = LENS_GAP + LENS_TO_PCB; Z_PCB1 = Z_PCB0 + PCB_T
+say('Board %.1f x %.1f x %.1f; shell Y of board: %.1f .. %.1f' % (BW, BL, PCB_T, YB, YB+BL))
+for k, p in [*HOLES.items(), ('U7 optical', OPT), ('USB face', USB), ('wheel', WHEEL)] + [(r, padmid(r)) for r in ('SW9','SW10','SW11','SW12','SW13','SW14')]:
+    say('  %-10s board (%.2f, %.2f)' % (k, *p))
+say('Lens-to-surface gap: feet %.2f + base %.2f - recess %.2f = %.2f (PixArt %.1f-%.1f) %s' % (FOOT_T, BASE_T, LENS_RECESS, LENS_GAP, *LENS_GAP_RANGE,
+    'OK' if LENS_GAP_RANGE[0] <= LENS_GAP <= LENS_GAP_RANGE[1] else '*** OUT OF RANGE ***'))
+say('Heights above desk: base top %.2f, board %.2f-%.2f' % (Z_BASE1, Z_PCB0, Z_PCB1))
+
+# ---------------------------- outer shape ---------------------------
+from scipy.interpolate import CubicSpline, PchipInterpolator
+WY = WHEEL[1] + YB
+def smooth(t): t = min(max(t, 0), 1); return t*t*t*(t*(6*t-15)+10)
+_line = CubicSpline(*zip(*PROFILE))
+_sec = PchipInterpolator(*zip(*SECTION_N))
+def line_top(y): return float(_line(min(max(y, 0), LENGTH)))   # height along the centre line, without the front roll
+def top(y):
+    d = min(y, LENGTH)-(LENGTH-FRONT_ROLL)
+    return line_top(y)-(FRONT_ROLL-math.sqrt(max(FRONT_ROLL**2-d*d, 0)) if d > 0 else 0)
+def half_w(y):
+    if y < REAR_ROUND: w = REAR_W/2*max(0, 1-((REAR_ROUND-max(y, 0))/REAR_ROUND)**2.2)**(1/2.2)
+    elif y < GRIP_Y: w = REAR_W/2+(GRIP_W-REAR_W)/2*smooth((y-REAR_ROUND)/(GRIP_Y-REAR_ROUND))
+    else: w = GRIP_W/2+(FRONT_W-GRIP_W)/2*smooth((y-GRIP_Y)/(FRONT_FLARE_Y-GRIP_Y))
+    d = (min(y, LENGTH)-(LENGTH-FRONT_LEN))/FRONT_LEN
+    return w*(1-d**FRONT_P)**(1/FRONT_Q) if d > 0 else w
+NV = 25; SKIRT_EXTRA = 1.5
+def section(y):
+    """NV points, right bottom -> over the top -> left bottom, evenly spaced"""
+    w, h, n = half_w(y), top(y)-Z_BASE1, float(_sec(y)); a = np.linspace(0, math.pi/2, 400)
+    x = w*np.cos(a)**(2/n); z = Z_BASE1+h*np.sin(a)**(2/n); x[-1] = 0; z[0] = Z_BASE1
+    f = np.clip((LEAN_Z-z)/(LEAN_Z-Z_BASE1), 0, 1); x -= LEAN*f*f*smooth((y-REAR_ROUND)/(GRIP_Y-REAR_ROUND))
+    z -= DISH*np.exp(-((x-DISH_X)/6)**2)*smooth((y-HINGE_Y)/25)*np.clip((z-Z_BASE1)/h, 0, 1)**4
+    s = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(z)))]; q = np.linspace(0, s[-1], NV//2+1)
+    x, z = np.interp(q, s, x), np.interp(q, s, z); z = np.r_[z, z[-2::-1]]
+    nose = CHIN*np.clip((NOSE_Z-z)/NOSE_Z, 0, 1)**2.2*smooth((y-86)/28); tail = TAIL_IN*np.clip((TAIL_Z-z)/TAIL_Z, 0, 1)**2.0*(1-smooth(y/26))
+    G = np.c_[np.r_[x, -x[-2::-1]], y-nose+tail, z]
+    # run the sides on below the joint; they are trimmed flat afterwards, so edge ripple never reaches the part
+    lo = [p+(p-q)*SKIRT_EXTRA/(q[2]-p[2]) for p, q in ((G[0], G[1]), (G[-1], G[-2]))]
+    return np.vstack([lo[0], G, lo[1]])
+_a = np.linspace(.15, math.pi/2, 11)                  # stations bunch up towards both rounded ends
+STATIONS = np.r_[REAR_ROUND*(1-np.cos(_a)), np.linspace(REAR_ROUND, LENGTH-FRONT_LEN, 19)[1:],
+    LENGTH-FRONT_LEN+FRONT_LEN*(1-np.linspace(1, 6.8/half_w(LENGTH-FRONT_LEN), 13)[1:]**FRONT_Q)**(1/FRONT_P)]   # ends inside the notch
+GRID = np.array([section(y) for y in STATIONS])
+def solid(G):
+    """closed solid from a grid of points whose first/last rows are planar and whose sides lie on z = const"""
+    s = Part.BSplineSurface(); s.interpolate([[V(*map(float, p)) for p in row] for row in G]); f = s.toShape()
+    u0, u1, v0, v1 = s.bounds(); vm = s.parameter(V(*map(float, G[len(G)//2][len(G[0])//2])))[1]; ln = lambda p, q: Part.makeLine(V(*map(float, p)), V(*map(float, q)))
+    fs = [s.toShape(u0, u1, v0, vm), s.toShape(u0, u1, vm, v1)]; a, b = s.vIso(v0).toShape(), s.vIso(v1).toShape()
+    for u, row in ((u0, G[0]), (u1, G[-1])):           # end caps: level lines joining left and right halves
+        c = s.uIso(u); p, q = c.toShape(v0, vm), c.toShape(vm, v1); best = None
+        for w in (q, Part.Wire(q).reversed().Edges[0]):
+            k = Part.makeRuledSurface(p, w)
+            if best is None or k.Area < best.Area: best = k
+        fs += best.Faces
+    bot = Part.Face(Part.Wire(Part.__sortEdges__([a, b, ln(G[0][0], G[0][-1]), ln(G[-1][0], G[-1][-1])]))); fs.append(bot)
+    sh = Part.makeShell(fs); sh.sewShape(); q = Part.makeSolid(sh)
+    if q.Volume < 0: q.reverse()
+    return q, bot
+outer, _ = solid(GRID)
+# inner surface: every grid point moved WALL inwards along the true surface normal
+_s = Part.BSplineSurface(); _s.interpolate([[V(*map(float, p)) for p in row] for row in GRID]); IN = GRID.copy()
+for i, row in enumerate(GRID):
+    for j, p in enumerate(row):
+        n = _s.normal(*_s.parameter(V(*map(float, p)))); c = V(-p[0], (60-p[1])*.6, 12-p[2]); n = n if n.dot(c) > 0 else n*-1
+        d = np.array([n.x, n.y, n.z])
+        if j in (0, len(row)-1): h = np.array([n.x, n.y, 0]); d = h/(h@h)      # bottom edge: slide level, keep the true wall thickness
+        IN[i, j] = p+WALL*d
+IN = IN[STATIONS >= TAIL_SOLID]                         # the cavity stops short of the narrow tail tip
+inner, ib = solid(IN); inner = inner.fuse(ib.extrude(V(0, 0, -1)))
+def box(x0, y0, z0, x1, y1, z1): return Part.makeBox(x1-x0, y1-y0, z1-z0, V(x0, y0, z0))
+outer = outer.cut([box(-60, -20, -20, 60, LENGTH+20, Z_BASE1), box(-60, -20, -20, 60, STATIONS[0]+.12, 60), box(-60, STATIONS[-1]-.2, -20, 60, LENGTH+20, 60)])   # flat joint, clean tail and nose tips
+inner = inner.cut(box(-60, -20, -20, 60, IN[0, :, 1].min()+1.0, 60)).cut(box(-60, IN[-1, :, 1].max()-.6, -20, 60, LENGTH+20, 60)).Solids[0]
+BOTTOM = max((f for f in outer.Faces if f.BoundBox.ZLength < 1e-3 and abs(f.CenterOfMass.z-Z_BASE1) < 1e-3), key=lambda f: f.Area)
+WALLS = outer.cut(inner)
+say('Outer body valid %s, cavity valid %s' % (outer.isValid(), inner.isValid())); stage('outer shape')
+def wall_x(y, z):                                      # inner wall position at a height
+    e = Part.makeLine(V(0, y, z), V(60, y, z)).common(inner); return e.BoundBox.XMax
+# ------------------------------ helpers -----------------------------
+def cyl(p, d, z0, z1): return Part.makeCylinder(d/2, z1-z0, V(p[0], p[1], z0))
+def ycyl(y, z, d, x0, x1): return Part.makeCylinder(d/2, x1-x0, V(x0, y, z), V(1, 0, 0))
+def prism(poly, x0, x1): # poly in (y,z)
+    return Part.Face(Part.makePolygon([V(x0, a, b) for a, b in poly+poly[:1]])).extrude(V(x1-x0, 0, 0))
+
+# ------------------------------ top shell ---------------------------
+shell = WALLS
+adds = []
+a0, a1, a2 = GROOVE_REAR; b0, b1, b2 = GROOVE_FRONT
+def groove(y):                                         # fades to 0.3 ABOVE the surface, so the cut crosses it cleanly
+    return (GROOVE_D+.3)*(smooth((y-a0)/(a1-a0)) if y <= a2 else 1-smooth((y-b1)/(b2-b1)))-.3
+def ribbon(d0, d1, y0, y1):                            # band that follows the top line, d0..d1 below the groove floor
+    q = [(float(y), line_top(y)-groove(y)-d0) for y in np.linspace(y0, y1, 16)]; return q+[(y, z+d0-d1) for y, z in reversed(q)]
+gw = GROOVE_W/2; ZONES = ((a0, a2), (b0, b2))
+for y0, y1 in ZONES: adds.append(prism(ribbon(.05, WALL, y0-(0 if y0 == a0 else .9), y1), -gw-1.4, gw+1.4).common(outer))   # groove floor
+for h in ('H1', 'H2'):                                 # rear posts hold the shell
+    adds.append(cyl(S(HOLES[h]), POST_D, Z_PCB1, 60).common(outer))
+hx = min(wall_x(HOOK_Y+d, 11.2) for d in (-HOOK_L/2, 0, HOOK_L/2))   # inner wall at the hooks
+for s in (-1, 1):                                      # ledges the base hooks catch on
+    f = Part.Face(Part.makePolygon([V(s*a, HOOK_Y-HOOK_L/2-1, b) for a, b in ((hx+.8, 8.6), (hx-1.25, 10.6), (hx-1.25, 11.8), (hx+.8, 11.8), (hx+.8, 8.6))]))
+    adds.append(f.extrude(V(0, HOOK_L+2, 0)).common(outer))
+shell = shell.fuse(adds).removeSplitter()
+ux, uy = S(USB); uz = Z_PCB1 + USB_BODY[2]/2
+cuts = [box(ux-USB_OPEN[0]/2, LENGTH-WALL-6, uz-USB_OPEN[1]/2, ux+USB_OPEN[0]/2, LENGTH+5, uz+USB_OPEN[1]/2)]
+wz = Z_PCB1 + AXIS_H; wr = WHEEL_D/2 + WHEEL_CLR; ww = WHEEL_W/2 + WHEEL_CLR
+cuts += [ycyl(WY, wz, 2*wr, -ww, ww), *[prism(ribbon(0, -30, y0, y1), -gw, gw) for y0, y1 in ZONES]]
+for h in ('H1', 'H2'): cuts.append(cyl(S(HOLES[h]), PILOT_D, Z_PCB1-.1, Z_PCB1+PILOT_L))
+ys = list(np.linspace(HINGE_Y, LENGTH+4, 24)); G = BTN_GAP/2
+mix = lambda q, y: q[0]+(q[1]-q[0])*min(1, (y-HINGE_Y)/(LENGTH-HINGE_Y))
+line = [(float(y), line_top(y)-mix(SKIRT, y)) for y in ys]
+band = [(y, z+mix(EDGE_GAP, y)/2) for y, z in line] + [(y, z-mix(EDGE_GAP, y)/2) for y, z in reversed(line)]
+above = [(y, z-G) for y, z in line] + [(LENGTH+4, 60.), (HINGE_Y, 60.)]
+for s in (-1, 1):
+    x0, x1 = sorted((s*(STRIP_W/2-G), s*50)); cuts.append(prism(band, x0, x1))          # edge gap
+    x0, x1 = sorted((s*(STRIP_W/2-G), s*(STRIP_W/2+G))); cuts.append(prism(above, x0, x1))  # centre gap
+ly = S(bxy('D2'))[1]; cuts.append(cyl((LIGHT_X, ly), LIGHT_D, Z_PCB1+3, 60))          # charging light
+py = S(bxy('SW16'))[1]; pz = Z_PCB1+PWR_Z; pw = half_w(py)                              # on/off switch, left side
+def rect(x, q): return Part.makePolygon([V(x, py+a*q[0]/2, pz+b*q[1]/2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))])
+cuts.append(Part.makeLoft([rect(-(pw-WALL-1.5), PWR_IN), rect(-(pw+.5), PWR_OUT)], True, True))
+def cut_all(s, tools):                                # one at a time, and proven: a combined cut can silently skip tools
+    for i, c in enumerate(tools):
+        s = s.cut(c); left = s.common(c).Volume
+        if left > .01 or not s.isValid(): raise RuntimeError('cut %d failed, %.2f mm3 left' % (i, left))
+    return s
+top_shell = cut_all(shell, cuts)
+# plungers go on after the gap cuts, otherwise the edge gap slices them off the buttons
+top_shell = top_shell.fuse([cyl(S(bxy(s, SW_BTN)), PLUNGER_D, Z_PCB1+SW_H+PLUNGER_GAP, 60).common(outer) for s in ('SW9', 'SW10')]).removeSplitter()
+stage('top shell')
+
+# -------------------------------- base ------------------------------
+base = BOTTOM.extrude(V(0, 0, -BASE_T)); adds = []
+for h in HOLES: adds.append(cyl(S(HOLES[h]), POST_D if h in ('H1', 'H2') else FRONT_POST_D, Z_BASE1-.2, Z_PCB0))
+for s in (-1, 1):                                      # snap hooks
+    xi = hx-1.25-.3-HOOK_T; xo = xi+HOOK_T
+    pr = [(xi, Z_BASE1-.2), (xo, Z_BASE1-.2), (xo, 12.0), (xo+1.1, 12.0), (xo, 14.0), (xi, 14.0)]
+    adds.append(Part.Face(Part.makePolygon([V(s*a, HOOK_Y-HOOK_L/2, b) for a, b in pr+pr[:1]])).extrude(V(0, HOOK_L, 0)))
+base = base.fuse(adds).removeSplitter()
+ox, oy = S(OPT); cuts = [box(ox-SENSOR_OPEN[0]/2, oy-SENSOR_OPEN[1]/2, 0, ox+SENSOR_OPEN[0]/2, oy+SENSOR_OPEN[1]/2, Z_BASE1+1)]
+for h in ('H1', 'H2'): cuts += [cyl(S(HOLES[h]), SCREW_D, 0, 20), cyl(S(HOLES[h]), HEAD_D, 0, Z_BASE0+HEAD_H)]
+for h in ('H3', 'H4'): cuts.append(cyl(S(HOLES[h]), PILOT_D, Z_BASE0+MIN_FEATURE, 20))
+base = base.cut(cuts).removeSplitter()
+
+stage('base')
+# ----------------------- board and stand-in parts -------------------
+bs = Part.Shape(); bs.read(os.path.join(HERE, 'board-routed.step')); bs.translate(V(-BW/2, YB, Z_PCB0))
+def at(ref_or_pt, w, l, z0, z1):
+    x, y = S(padmid(ref_or_pt) if isinstance(ref_or_pt, str) else ref_or_pt); return box(x-w/2, y-l/2, z0, x+w/2, y+l/2, z1)
+P = {}
+for r in ('SW9', 'SW10'): P[r+' main switch'] = at(r, 5.8, 12.8, Z_PCB1, Z_PCB1+SW_BODY).fuse(at(bxy(r, SW_BTN), 2.9, 1.2, Z_PCB1+SW_BODY-.5, Z_PCB1+SW_H))   # [M] D2F drawing
+P['SW13 DPI switch'] = at('SW13', 4.0, 3.0, Z_PCB1, Z_PCB1+1.6)                                                         # [A]
+P['J1 USB-C'] = box(ux-USB_BODY[0]/2, uy-USB_BODY[1], Z_PCB1, ux+USB_BODY[0]/2, uy, Z_PCB1+USB_BODY[2])
+P['SW15 encoder'] = box(28.8-BW/2, WY-5.4, Z_PCB1, 34.9-BW/2, WY+5.4, Z_PCB1+ENC_TOP)                                      # [M] Alps drawing
+P['U7 sensor'] = at((OPT[0], OPT[1]), 10.9, 16.2, Z_PCB1, Z_PCB1+3.0)                                                   # [A] height
+P['U7 lens'] = cyl(S(OPT), 19.0, LENS_GAP, Z_PCB0)                                                                      # [A] LM19-LSI
+P['U4 MCU'] = at(bxy('U4'), 15.5, 10.5, Z_PCB1, Z_PCB1+2.06)
+P['wheel (unconfirmed)'] = ycyl(WY, wz, WHEEL_D, -WHEEL_W/2, WHEEL_W/2)
+allp = dict(P)
+for i, s in enumerate(bs.Solids):
+    b = s.BoundBox; c = b.Center; n = 'board.step solid %d @board(%.1f,%.1f)' % (i, c.x+BW/2, c.y-YB)
+    allp['PCB' if b.XLength > 40 else n] = s
+
+# ------------------------------- checks -----------------------------
+say('\nSOLIDS (1 each expected): top %d (valid %s), base %d (valid %s)' % (len(top_shell.Solids), top_shell.isValid(), len(base.Solids), base.isValid()))
+say('Outer size: %.2f x %.2f x %.2f (height incl. feet %.2f)' % (top_shell.BoundBox.XLength, top_shell.BoundBox.YLength, top_shell.BoundBox.ZLength, top_shell.BoundBox.ZMax))
+say('\nOVERLAPS (volume mm3):'); bad = 0
+v = top_shell.common(base).Volume
+if v > 1e-3: say('  top shell / base: %.3f' % v); bad += 1
+for m, t in (('top shell', top_shell), ('base', base)):
+    # everything at once first (fast); only name the parts one by one if something touches
+    if t.common(Part.makeCompound(list(allp.values()))).Volume < 1e-3: continue
+    for n, s in allp.items():
+        v = s.common(t).Volume
+        if v > 1e-3: say('  %s / %s: %.3f' % (n, m, v)); bad += 1
+say('  none' if not bad else '  %d overlap(s)' % bad)
+say('\nSMALLEST GAPS (mm):')
+pcb = allp['PCB']
+for n in ['SW9 main switch','SW10 main switch','SW13 DPI switch','J1 USB-C','SW15 encoder','U7 sensor','U4 MCU','wheel (unconfirmed)']:
+    say('  %-20s to top shell %.2f' % (n, P[n].distToShape(top_shell)[0]))
+say('  lens stand-in to base %.2f (0 = rests on it), to standoffs/hooks clear' % P['U7 lens'].distToShape(base)[0])
+b = pcb.BoundBox
+for n, x0 in (('left', -BW/2), ('right', BW/2-3)):
+    say('  board %-5s edge to wall %.2f' % (n, pcb.common(box(x0, YB+4, 0, x0+3, YB+BL-10, 30)).distToShape(WALLS)[0]))
+say('  board to wall anywhere %.2f; rear %.2f' % (pcb.distToShape(WALLS)[0], pcb.common(box(-5, YB, 0, 5, YB+3, 30)).distToShape(WALLS)[0]))
+for r in ('SW11', 'SW12'):
+    q = [s for n, s in allp.items() if n.startswith('board.step') and abs(s.BoundBox.Center.x+BW/2-2) < 1.5 and abs(s.BoundBox.Center.y-YB-bxy(r)[1]) < 1]
+    if q: say('  %s side switch to wall %.2f' % (r, min(s.distToShape(top_shell)[0] for s in q)))
+say('  wheel to PCB slot %.2f, wheel to base %.2f' % (P['wheel (unconfirmed)'].distToShape(pcb)[0], P['wheel (unconfirmed)'].distToShape(base)[0]))
+say('  wheel above the shell: %.2f straight up, %.2f measured square to the slope' % (wz+WHEEL_D/2-top(WY), WHEEL_D/2-min(math.hypot(y-WY, top(y)-wz) for y in np.linspace(WY-15, WY+15, 301))))
+say('  shell above the USB opening, thinnest: %.2f' % min(Part.makeLine(V(x, y, uz), V(x, y, 40)).common(top_shell).Length for x in (-6, 0, 6) for y in np.arange(LENGTH-6, top_shell.BoundBox.YMax-.3, .25)))
+say('  on/off slider tip to the outside of the shell %.2f' % (pw-abs(S(bxy('SW16', 0, 2.85))[0])))
+say('  hook overlap on ledge %.2f' % (xo+1.1-(hx-1.25)))
+if KEEP:
+    k = box(KEEP[0]-BW/2, KEEP[1]+YB, 0, KEEP[2]-BW/2, KEEP[3]+YB, 60)
+    say('\nANTENNA keep-out: board x %.1f-%.1f, y %.1f-%.1f = %s side, shell Y %.1f-%.1f' % (KEEP[0], KEEP[2], KEEP[1], KEEP[3], 'RIGHT' if KEEP[0] > BW/2 else 'LEFT', KEEP[1]+YB, KEEP[3]+YB))
+    for h in HOLES: say('  %s screw post to keep-out %.2f' % (h, cyl(S(HOLES[h]), POST_D, 1, 20).distToShape(k)[0]))
+
+def mesh(s, tol=.03): return MeshPart.meshFromShape(Shape=s.copy(), LinearDeflection=tol, AngularDeflection=.15 if tol < .1 else .3, Relative=False)
+def clean_mesh(s):                                     # finer and finer until no triangles cross
+    for tol, ang in ((.03, .15), (.02, .2), (.02, .1), (.01, .15)):
+        m = MeshPart.meshFromShape(Shape=s.copy(), LinearDeflection=tol, AngularDeflection=ang, Relative=False)
+        if m.isSolid() and not m.hasSelfIntersections(): break
+    return m
+MT, MB = clean_mesh(top_shell), clean_mesh(base)
+def tris(m): return np.array([[p for p in f.Points] for f in m.Facets], float)
+def thickness(T, name, seed=1, n=6000):
+    """ray from random surface points, inwards along the normal, to the opposite face"""
+    rng = np.random.default_rng(seed); a, e1, e2 = T[:, 0], T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]
+    N = np.cross(e1, e2); A = np.linalg.norm(N, axis=1); ok = A > 1e-9; a, e1, e2, N, A = a[ok], e1[ok], e2[ok], N[ok], A[ok]; N /= A[:, None]
+    i = np.r_[rng.choice(len(A), n, p=A/A.sum()), np.where(A > .02)[0][:6000]]; u, v = rng.random((2, len(i))); f = u+v > 1; u[f], v[f] = 1-u[f], 1-v[f]
+    O = a[i]+u[:, None]*e1[i]+v[:, None]*e2[i]; D = -N[i]; O = O+D*1e-4; out = np.full(len(i), np.inf)
+    o = np.lexsort((O[:, 2]//6, O[:, 1]//6, O[:, 0]//6)); O, D = O[o], D[o]          # neighbours together
+    lo, hi = T[ok].min(1), T[ok].max(1); R = 8.0; aa, ee1, ee2, NN = a, e1, e2, N        # only walls thinner than R matter
+    for j in range(0, len(i), 100):
+        c0, c1 = O[j:j+100].min(0)-R, O[j:j+100].max(0)+R; near = ((hi >= c0) & (lo <= c1)).all(1); a, e1, e2, N = aa[near], ee1[near], ee2[near], NN[near]
+        d, o = D[j:j+100, None], O[j:j+100, None]; h = np.cross(d, e2[None]); q = (e1[None]*h).sum(2)
+        with np.errstate(all='ignore'):
+            w = o-a[None]; U = (w*h).sum(2)/q; Q = np.cross(w, e1[None]); W = (d*Q).sum(2)/q; t = (e2[None]*Q).sum(2)/q
+            t = np.where((np.abs(q) > 1e-12) & (U >= 0) & (W >= 0) & (U+W <= 1) & (t > 1e-3), t, np.inf)
+        k = t.argmin(1); d1 = t.min(1); opp = np.abs((N[k]*D[j:j+100]).sum(1)) > .85   # surfaces within ~30 deg of parallel; sharp edges are not walls
+        out[j:j+100] = np.where(opp, d1, np.nan)
+    out[out > R] = R; ok = np.isfinite(out); O, out = O[ok], out[ok]; thin = out < MIN_FEATURE-.02; say('  %s: median %.2f, 1st percentile %.2f, minimum %.2f; %.1f%% of samples under %.1f' % (name, np.median(out), np.percentile(out, 1), out.min(), 100*thin.mean(), MIN_FEATURE))
+    cells = {}
+    for p, t in zip(O[thin], out[thin]): cells.setdefault(tuple((np.round(p/6)*6).astype(int)), []).append(t)
+    for c, t in sorted(cells.items(), key=lambda z: min(z[1]))[:14]: say('     thin near X%+d Y%d Z%d: %.2f (%d samples)' % (*c, min(t), len(t)))
+stage('gaps and overlaps'); say('\nWALL THICKNESS (sampled, between facing surfaces):'); thickness(tris(MT), 'top shell'); thickness(tris(MB), 'base')
+
+stage('thickness')
+# ------------------------------- outputs ----------------------------
+doc = App.newDocument('shell')
+def put(n, s): o = doc.addObject('Part::Feature', n); o.Shape = s; return o
+put('top_shell', top_shell); put('base', base); put('board', bs)
+for n, s in P.items(): put('standin_'+re.sub(r'\W+', '_', n), s)
+for r in ('SW11', 'SW12'):                             # placeholder marks, not cut
+    y = bxy(r)[1]+YB; put('MARK_side_button_'+r, ycyl(y, Z_PCB1+1.0, 5, -half_w(y)-1, -half_w(y)))
+x, y = S(padmid('SW13')); put('MARK_DPI_button', cyl((x, y), 5, top(y), top(y)+1))
+if KEEP: put('MARK_antenna_keepout', box(KEEP[0]-BW/2, KEEP[1]+YB, Z_PCB1, KEEP[2]-BW/2, KEEP[3]+YB, Z_PCB1+3))
+doc.recompute(); doc.saveAs(os.path.join(OUT, 'shell.FCStd'))
+top_shell.exportStep(os.path.join(OUT, 'top_shell.step')); base.exportStep(os.path.join(OUT, 'base.step'))
+MT.write(os.path.join(OUT, 'top_shell.stl')); MB.write(os.path.join(OUT, 'base.stl'))
+say('\nSTL watertight: top %s, base %s' % (MT.isSolid(), MB.isSolid()))
+say('STL self-intersections: top %s, base %s' % (MT.hasSelfIntersections(), MB.hasSelfIntersections()))
+say('Volume, STEP / STL: top %.0f / %.0f, base %.0f / %.0f mm3' % (top_shell.Volume, MT.Volume, base.Volume, MB.Volume))
+
+stage('files written')
+# ------------------------------- preview ----------------------------
+from PIL import Image, ImageDraw
+def render(items, az, el, W=900, H=620, scale=6.2):
+    """items: (triangles, rgb, alpha); painter-free z-buffer, translucent layers blended on top"""
+    a, e = math.radians(az), math.radians(el); f = np.array([math.cos(e)*math.cos(a), math.cos(e)*math.sin(a), math.sin(e)])
+    r = np.array([-math.sin(a), math.cos(a), 0]); u = np.cross(f, r); C = np.array([0, LENGTH/2, 17]); L = f*.6+u*.6+r*.35; L /= np.linalg.norm(L)
+    img = np.full((H, W, 3), 248.); zb = np.full((H, W), -1e9)
+    for T, col, al in sorted(items, key=lambda q: -q[2]):
+        N = np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]); n = np.linalg.norm(N, axis=1); T = T[n > 1e-9]; N = N[n > 1e-9]/n[n > 1e-9][:, None]
+        keep = N@f > 0; T, N = T[keep], N[keep]; q = T-C; px = W/2+scale*(q@r); py = H/2-scale*(q@u); pz = q@f; lz = zb.copy(); li = np.zeros((H, W, 3)); hit = np.zeros((H, W), bool)
+        sh = .45+.55*np.clip(N@L, 0, 1)
+        ar = .5*np.abs((px[:, 1]-px[:, 0])*(py[:, 2]-py[:, 0])-(px[:, 2]-px[:, 0])*(py[:, 1]-py[:, 0]))
+        i = np.repeat(np.arange(len(T)), np.ceil(ar*10).astype(int)+2); rng = np.random.default_rng(0); a1, b1 = rng.random((2, len(i)), dtype=np.float32); w = a1+b1 > 1; a1[w], b1[w] = 1-a1[w], 1-b1[w]
+        P3 = lambda c: c[i, 0]+a1*(c[i, 1]-c[i, 0])+b1*(c[i, 2]-c[i, 0])
+        ix, iy, iz = np.rint(P3(px)).astype(int), np.rint(P3(py)).astype(int), P3(pz); k = (ix >= 0) & (ix < W) & (iy >= 0) & (iy < H); ix, iy, iz, i = ix[k], iy[k], iz[k], i[k]
+        o = np.argsort(iz); ix, iy, iz, i = ix[o], iy[o], iz[o], i[o]; best = np.full(H*W, -1); best[iy*W+ix] = np.arange(len(o)); best = best.reshape(H, W); hit = best >= 0
+        hit[hit] = iz[best[hit]] > zb[hit]; lz[hit] = iz[best[hit]]; li[hit] = np.array(col)*sh[i[best[hit]]][:, None]
+        img[hit] = al*li[hit]+(1-al)*img[hit]
+        if al == 1: zb = lz
+    return Image.fromarray(img.clip(0, 255).astype('uint8'))
+TT, TB = tris(MT), tris(MB); BD = tris(mesh(bs, .3)); ST = [(tris(mesh(s, .2)), (70, 75, 85) if 'wheel' in n else (190, 150, 60), 1) for n, s in P.items()]
+SH = (120, 160, 205); BC = (90, 95, 105); GR = (40, 130, 80)
+views = [('Left side: on/off opening, light hole', render([(TT, SH, 1), (TB, BC, 1)]+ST[-1:], 150, 30)),
+         ('Shell see-through, board inside', render([(TT, SH, .35), (TB, BC, 1), (BD, GR, 1)]+ST, 145, 32)),
+         ('From above, see-through (front at the right)', render([(TT, SH, .35), (TB, BC, 1), (BD, GR, 1)]+ST, 0, 89.9)),
+         ('Side (front at the right)', render([(TT, SH, 1), (TB, BC, 1)]+ST[-1:], 0, 0)),
+         ('Front', render([(TT, SH, 1), (TB, BC, 1)]+ST, 90, 6)), ('From above', render([(TT, SH, 1), (TB, BC, 1)]+ST[-1:], 0, 89.9)),]
+sheet = Image.new('RGB', (1800, 1860), 'white'); dr = ImageDraw.Draw(sheet)
+for i, (n, im) in enumerate(views): sheet.paste(im, (900*(i % 2), 620*(i//2))); dr.text((900*(i % 2)+15, 620*(i//2)+12), n, fill=(20, 20, 20), font_size=24)
+sheet.save(os.path.join(OUT, 'preview.png'))
+open(os.path.join(OUT, 'check_report.txt'), 'w', encoding='utf8').write('\n'.join(REPORT)+'\n')
+stage('done')
