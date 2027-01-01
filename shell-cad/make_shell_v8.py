@@ -95,11 +95,11 @@ def need(ok, what):
 def parse(s):
     st = [[]]
     for m in re.finditer(r'\(|\)|"((?:[^"\\]|\\.)*)"|[^\s()]+', s):
-        t = m.group(0)
+        t = m.group(0); need(m.group(1) is not None or '"' not in t, 'damaged file, a quote is not closed')
         if t == '(': st.append([])
         elif t == ')': need(len(st) > 1, 'damaged file, one bracket too many'); x = st.pop(); st[-1].append(x)
         else: st[-1].append(m.group(1) if m.group(1) is not None else t)
-    need(len(st) == 1 and st[0] and st[0][0][:1] == ['kicad_pcb'], 'this is not a complete KiCad board file')
+    need(len(st) == 1 and len(st[0]) == 1 and st[0][0][:1] == ['kicad_pcb'], 'this is not a complete KiCad board file')
     return st[0][0]
 def g(n, k): return [x for x in n if isinstance(x, list) and x and x[0] == k]
 need(os.path.isfile(PCB), 'file not found')
@@ -109,11 +109,12 @@ pts = [tuple(map(float, q[1:3])) for k in ('gr_line', 'gr_arc') for e in g(root,
 need(pts, 'the board has no outline (Edge.Cuts)')
 X0, X1 = min(p[0] for p in pts), max(p[0] for p in pts); Y0, Y1 = min(p[1] for p in pts), max(p[1] for p in pts)
 BW, BL = X1 - X0, Y1 - Y0
-_t = [t for n in g(root, 'general') for t in g(n, 'thickness')]; need(_t, 'the board thickness is missing'); PCB_T = float(_t[0][1])
+_t = [t for n in g(root, 'general') for t in g(n, 'thickness') if len(t) > 1]; need(_t, 'the board thickness is missing'); PCB_T = float(_t[0][1])
 FP = {}
 for f in g(root, 'footprint'):
     ref = next((p[2] for p in g(f, 'property') if p[1] == 'Reference'), None)
-    a = [float(v) for v in g(f, 'at')[0][1:]]; FP[ref] = (a[0], a[1], math.radians(a[2]) if len(a) > 2 else 0.0, f)
+    a = [float(v) for v in next(iter(g(f, 'at')), [])[1:]]
+    if len(a) > 1: FP[ref] = (a[0], a[1], math.radians(a[2]) if len(a) > 2 else 0.0, f)
 _missing = [r for r in 'H1 H2 H3 H4 J1 U4 U7 D2 SW9 SW10 SW11 SW12 SW13 SW14 SW15 SW16'.split() if r not in FP]
 need(not _missing, 'these parts are missing: ' + ', '.join(_missing))
 def bxy(ref, lx=0.0, ly=0.0):
