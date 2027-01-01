@@ -138,11 +138,11 @@ def check_bom(netlist):
     listed, problems = {}, []
     for number, row in enumerate(rows, start=2):  # Line 1 is the heading.
         try:
-            refs = list(expand(row["Reference"]))
+            refs = list(expand(row["Reference"] or ""))
         except ValueError as error:
             problems.append(f"Parts list: line {number}, {error}")
             continue
-        if row["Quantity"] != str(len(refs)):
+        if (row["Quantity"] or "").strip() != str(len(refs)):
             problems.append(f"Parts list: line {number} has {len(refs)} parts, not {row['Quantity']}")
         for ref in refs:
             if ref in listed:
