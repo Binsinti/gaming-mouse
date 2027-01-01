@@ -27,7 +27,7 @@ A wireless gaming mouse designed from scratch: the circuit, the board, a 3D-prin
 - [Parts list (CSV)](docs/bom.csv)
 - [Top view](docs/board-top.png) and [routing on both sides](docs/routing.png)
 
-KiCad's design rule check reports no errors, no unconnected pins and no differences between schematic and board. Two custom rules allow tighter spacing at the sensor cutout (0.45 mm) and the USB-C locating holes (about 0.2 mm). **Confirm both with the board maker before ordering.**
+KiCad's rule checks report no errors, no unconnected pins and no differences between schematic and board. They do give seven warnings: five footprints differ from their library copies, and two are about the ground pins of the charging chip. Two custom rules allow tighter spacing at the sensor cutout (0.45 mm) and the USB-C locating holes (about 0.2 mm). **Confirm both with the board maker before ordering.**
 
 Tracks were routed with FreeRouting, then checked in KiCad.
 
@@ -44,6 +44,14 @@ A Zephyr program for checking a newly built board: buttons, wheel, sensor connec
 ## Open it
 
 Open `GAMING-MOUSE-V1.kicad_pro` in KiCad 10. The project's own symbols and footprints are in `lib`, along with the 3D models that KiCad doesn't supply.
+
+## Check it
+
+```
+python tools/check.py
+```
+
+This reruns KiCad's checks, compares the firmware's 14 pins and the parts list with the schematic, and runs the button and wheel tests. It changes nothing. It needs KiCad 10, and a C compiler for the last part.
 
 ## Still to do
 
