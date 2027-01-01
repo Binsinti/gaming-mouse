@@ -1,4 +1,4 @@
-# Button and wheel logic tests, on every push and pull request. KiCad's checks are not
+# Button and wheel logic tests, on every push to main and every pull request. KiCad's checks are not
 # included: run tools/check.py on a computer that has KiCad.
 name: Checks
 

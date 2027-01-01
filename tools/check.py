@@ -116,8 +116,11 @@ def expand(refs):
     """'C1-C3,C7' -> ['C1', 'C2', 'C3', 'C7']"""
     for part in refs.split(","):
         first, _, last = part.partition("-")
-        letters, start = re.fullmatch(r"([A-Z]+)(\d+)", first).groups()
-        end = last.removeprefix(letters) if last else start
+        begin = re.fullmatch(r"\s*([A-Z]+)(\d+)", first)
+        end = re.fullmatch(r"([A-Z]+)(\d+)\s*", last) if last else begin
+        if not begin or not end or begin[1] != end[1]:
+            raise ValueError(f"can't read the reference {refs!r}")
+        letters, start, end = begin[1], begin[2], end[2]
         yield from (f"{letters}{n}" for n in range(int(start), int(end) + 1))
 
 
@@ -132,15 +135,23 @@ def check_bom(netlist):
     }
     with open(ROOT / "docs/bom.csv", encoding="utf-8-sig", newline="") as file:
         rows = list(csv.DictReader(file))
-    listed = {ref: (row["Value"], row["Footprint"]) for row in rows for ref in expand(row["Reference"])}
-    problems = [
+    listed, problems = {}, []
+    for number, row in enumerate(rows, start=2):  # Line 1 is the heading.
+        try:
+            refs = list(expand(row["Reference"]))
+        except ValueError as error:
+            problems.append(f"Parts list: line {number}, {error}")
+            continue
+        if row["Quantity"] != str(len(refs)):
+            problems.append(f"Parts list: line {number} has {len(refs)} parts, not {row['Quantity']}")
+        for ref in refs:
+            if ref in listed:
+                problems.append(f"Parts list: {ref} is listed twice")
+            listed[ref] = (row["Value"], row["Footprint"])
+    problems += [
         f"Parts list: {ref} is {listed.get(ref, 'missing')}, schematic has {schematic.get(ref, 'no such part')}"
         for ref in sorted(schematic.keys() | listed.keys())
         if schematic.get(ref) != listed.get(ref)
-    ]
-    problems += [
-        f"Parts list: wrong quantity for {row['Reference']}"
-        for row in rows if len(list(expand(row["Reference"]))) != int(row["Quantity"])
     ]
     print(f"Parts list: {len(listed)} parts checked, {len(problems)} differences")
     return problems
