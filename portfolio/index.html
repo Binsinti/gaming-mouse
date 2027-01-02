@@ -62,8 +62,7 @@ dt{font-weight:600}dd{margin:0}
 .nums div{padding:18px 18px 0 0}.nums dd{font:700 clamp(44px,6vw,84px)/1 "Martian Mono",monospace;font-stretch:75%;letter-spacing:-.05em;color:var(--frame)}
 .nums div{display:flex;flex-direction:column-reverse;justify-content:flex-end}.nums dt{margin-top:8px}
 ul.plain{padding-left:20px;display:grid;gap:10px}
-.draft{background:var(--frame)}.draft h2,.draft strong{color:#fff}.draft p,.draft li{color:#f6dedb}
-.tag{display:inline-block;background:#fff;color:var(--frame);font-weight:700;padding:5px 14px;margin-bottom:16px}
+.learned{background:var(--frame)}.learned h2,.learned strong{color:#fff}.learned p,.learned li{color:#f6dedb}
 footer{padding-block:42px}footer p{font-size:15px;max-width:88ch}footer p+p{margin-top:8px}
 @media(max-width:1000px){.copper{grid-template-columns:1fr}.copper figure:first-child{justify-content:start}}
 @media(max-width:860px){.hero,.two,.parts,.shell .wrap{grid-template-columns:minmax(0,1fr)}.say{padding:26px 14px 10px}.view{padding:0 12px 20px}.nums{grid-template-columns:1fr 1fr}
@@ -173,14 +172,13 @@ footer{padding-block:42px}footer p{font-size:15px;max-width:88ch}footer p+p{marg
   </div>
 </section>
 
-<section class="draft">
+<section class="learned">
   <div class="wrap">
-    <span class="tag">Draft for Vince to edit</span>
     <h2>What I learned</h2>
     <ul class="plain">
-      <li><strong>The parts are one design.</strong> The sensor's height sets the board's height, which sets the shape of the shell.</li>
-      <li><strong>Passing checks is not the same as working.</strong> A rule check finds broken rules, not wrong ideas. Only a real board can show those.</li>
-      <li><strong>Write down what you assumed.</strong> The sizes at the top of the shell script are marked as measured, assumed or read from the board.</li>
+      <li><strong>One small change moves everything.</strong> The sensor sets the height of the board, and the board sets the shape of the shell. That is why the shell script reads positions from the board file.</li>
+      <li><strong>Passing checks is not the same as working.</strong> The board has 0 rule errors, but measuring the shell still found walls of 0.57 mm where they should be 1.6 mm. Only a real one will show the rest.</li>
+      <li><strong>Let the computer compare.</strong> The design lives in a schematic, a parts list and the firmware. A script now checks that all 14 pins and 54 parts agree, so a mismatch can't slip by.</li>
     </ul>
   </div>
 </section>
