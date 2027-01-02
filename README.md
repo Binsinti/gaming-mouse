@@ -35,7 +35,7 @@ Tracks were routed with FreeRouting, then checked in KiCad.
 
 ![Shell from several angles, with the board inside](shell-cad/v8/preview.png)
 
-Two printed parts, about 62 × 118 × 39 mm, a 24 mm scroll wheel, two caps for the side buttons, and a slider that brings the on/off switch to the bottom. A Python script builds them in FreeCAD and reads the hole and switch positions from the KiCad board, so the script can be rerun when the board changes. See [shell-cad](shell-cad/README.md).
+Two printed parts, about 62 × 118 × 39 mm, a 24 mm scroll wheel, two side buttons, a DPI button, and a slider that brings the on/off switch to the bottom. A Python script builds them in FreeCAD and reads the hole and switch positions from the KiCad board, so the script can be rerun when the board changes. See [shell-cad](shell-cad/README.md).
 
 ## The firmware
 
@@ -55,9 +55,10 @@ This reruns KiCad's checks, compares the firmware's 14 pins and the parts list w
 
 ## Still to do
 
-- Measure the height between the sensor lens and the board. The shell uses an assumed 3.4 mm.
-- Choose a battery. The shell has no space reserved for one.
-- Add a shell opening for the DPI button, a support for the left end of the wheel's axle, and recesses for the feet.
+This is a digital design for now. No parts have been bought and nothing has been printed, so the steps that need real parts come later.
+- Check the height between the sensor lens and the board with real parts. The shell uses 3.4 mm, from PixArt's drawing for a sensor with the same lens.
+- Buy and test a battery. A 502535 pack (3.7 V, 400 mAh) with a protection board should fit the shell and the charger.
+- Test a full charge. The mouse and the battery share the 100 mA from USB, so charge with the mouse switched off. The switch turns off the 3.0 V supply; it doesn't cut the battery off completely.
 - Order a board and run the hardware test.
 - Write the real firmware: tracking, USB mouse and wireless.
 

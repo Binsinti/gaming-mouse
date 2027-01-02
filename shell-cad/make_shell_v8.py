@@ -12,7 +12,7 @@ from FreeCAD import Vector as V
 # [M] = measurement / published figure, [A] = assumption, [B] = read from the board
 LENGTH        = 118.3   # [A] overall length
 PROFILE       = ((0, 8.0), (5, 15.2), (13.5, 24.3), (24, 31.7), (36, 36.9), (47, 38.9), (59, 38.7),
-                 (66, 37.3), (72, 35.3), (80, 31.9), (89.7, 27.2), (100, 22.5), (109, 18.5), (118.3, 14.5))
+                 (66, 37.3), (72, 35.3), (80, 31.6), (89.7, 26.7), (100, 22.1), (109, 18.5), (118.3, 14.5))
                         # [A] (y, height) along the centre line, after the user's outline sketch. Kept 1-2 mm below the
                         #     sketch at the wheel, or the 24 mm wheel would be buried
 FRONT_ROLL    = 2.0     # [A] radius of the front top edge
@@ -30,9 +30,9 @@ FRONT_FLARE_Y = 88.0    # [A] where the front flare reaches full width
 FRONT_LEN     = 17.0    # [A] length over which the front sweeps back, seen from above
 FRONT_P       = 2.2     # [A] front sweep: lower = more pointed
 FRONT_Q       = 2.6     # [A] front corners: lower = rounder, higher = squarer
-GROOVE_W      = 8.3     # [A] width of the groove the wheel sits in
-GROOVE_D      = 1.3     # [A] depth of that groove
-GROOVE_REAR   = (63.0, 75.0, 84.0)          # [A] behind the wheel: starts, full depth, ends
+GROOVE_W      = 16.0    # [A] width of the channel the wheel sits in: the whole strip between the buttons
+GROOVE_D      = 1.5     # [A] depth of that channel
+GROOVE_REAR   = (80.0, 95.6)                # [A] starts behind the wheel with a straight step, up to here
 GROOVE_FRONT  = (95.6, 105.0, 115.5)        # [A] in front of it: starts, full depth until, fades out
 SECTION_N     = ((0, 2.2), (38, 2.35), (62, 2.8), (92, 3.8), (118, 4.0))  # [A] (y, squareness) of the cross-section
 LEAN          = 1.0     # [A] sides tuck in this much at the bottom, from the grip forwards
@@ -52,7 +52,7 @@ PILOT_L       = 8.0     # [A] pilot depth in the rear shell posts
 FOOT_T        = 0.8     # [A] PTFE feet thickness
 LENS_RECESS   = 0.0     # [A] pocket under the lens; lowers the lens. gap = FOOT_T + BASE_T - LENS_RECESS
 LENS_GAP_RANGE= (2.2, 2.6)  # [M] PixArt PAW3395 lens plane to surface, typical 2.4
-LENS_TO_PCB   = 3.4     # [A] CRITICAL: lens reference plane to underside of the board. MEASURE THIS
+LENS_TO_PCB   = 3.4     # [M] CRITICAL: lens reference plane to underside of the board. PixArt's PMW3389 drawing (same LM19-LSI lens): 7.40 - 1.60 - 2.40. Check with the real parts
 SENSOR_OPEN   = (9.0, 12.0)  # [A] sensor opening X, Y. Replace with the lens datasheet's shape
 USB_OPEN      = (12.8, 6.8) # [A] USB-C opening width, height (room for the cable's plastic grip)
 USB_BODY      = (8.94, 7.3, 3.26)  # [A] USB-C socket width, depth, height
@@ -61,13 +61,18 @@ WHEEL_W       = 6.0     # [A] wheel width
 WHEEL_GRIPS   = 32      # [A] grip grooves around the rim
 AXLE_HEX      = 1.6     # [A] axle, across flats. The encoder's hole is 1.72 in the Alps 3D model
 AXLE_END      = 10.5    # [A] axle tip, right of the centre line: through the encoder
-AXLE_STUB     = (2.0, 5.0)  # [A] left axle end: diameter, and its tip from the centre line. Needs a support, not designed yet
+AXLE_STUB     = (3.2, 10.0) # [A] left axle end: diameter, and its tip from the centre line. It rests on the scroll click switch
+CLICK_TOP     = 7.3     # [M] top of that switch's button above the board (from its part name, H7.3)
+CLICK_TRAVEL  = 0.3     # [A] how far the axle's left end moves down for a scroll click
+FORK          = (4.7, 6.3, 0.15, 1.6)  # [A] fork that guides the left axle end: from, to (left of the centre line), gap around the axle, prong width
 WHEEL_CLR     = 1.0     # [A] clearance around the wheel
 AXIS_H        = 9.0     # [M] Alps encoder shaft height above the board
 ENC_TOP       = 12.6    # [M] Alps encoder top above the board (9 + 3.6)
 BTN_GAP       = 0.5     # [A] split line between buttons and centre strip
 EDGE_GAP      = (0.7, 2.0) # [A] button edge gap at the hinge / at the front (the front moves most when pressed)
 HINGE_Y       = 66.0    # [A] main button hinge, from the rear
+SEAM          = (0.5, 0.5)  # [A] groove across the back of the main buttons, where they bend: width, depth
+BRIDGE        = (2.4, 4.0, 5.0)  # [A] hidden bridge that holds the strip's rear end: top and bottom below the top line, half width
 STRIP_W       = 16.0    # [A] fixed strip between the buttons (centre to centre of the gaps)
 SKIRT         = (5.7, 4.6) # [A] button edge depth below the top line, at the hinge / front
 SW_BODY       = 6.5     # [M] main switch body height above the board (Omron D2F drawing: 1.5 + 5)
@@ -80,18 +85,30 @@ HOOK_L        = 8.0     # [A] hook length
 HOOK_T        = 1.2     # [A] hook thickness
 LIGHT_D       = 1.9     # [A] light hole above the charging LED; takes a piece of clear 1.75 mm filament as a light pipe
 LIGHT_X       = 5.9     # [A] its centre, right of the centre line (LED itself is at 6.2; this keeps clear of the button gap)
-SIDE_Y        = (56.4, 78.0)  # [A] side buttons: back end of the rear one, front end of the front one
-SIDE_Z        = (5.5, 21.0)   # [A] their free bottom edge, and the height where they bend
-SIDE_GAP      = 0.7     # [A] gap around them
-SIDE_CAP      = (8.8, 19.2, 1.5)  # [A] glued-on thumb caps: bottom, top, and how far they stand out
-SIDE_PEG      = (2.0, 2.3)    # [A] peg that locates a cap, and its hole in the button
-SIDE_POST     = (3.0, 0.2, 2.4)   # [A] post that presses the switch: width, bottom and top above the board
+SIDE          = ((55.2, 21.6, 21.5), (75.0, 20.0, 16.5))  # [A] rear and front side buttons: middle y, height, height of the mounting pad
+SIDE_SIZE     = (18.0, 5.4, 1.0)  # [A] their length, height, and how far they stand out
+SIDE_TILT     = -4.0    # [A] degrees; negative slopes down towards the front
+SIDE_GAP      = 0.35    # [A] gap around them
+SIDE_IN       = (0.3, 2.2)    # [A] inside part: gap to the wall, thickness
+SIDE_PAD      = 3.8     # [A] height of the mounting pad: has to fit between the base hook and the main button
+SIDE_LEAF     = (1.0, 4.5)    # [A] bending strip at the outer end: thickness, length
+SIDE_PEG      = (2.0, 2.3)    # [A] peg on the shell that holds each button, and its hole
+SIDE_POST     = (3.4, 0.2)    # [A] arm that presses the switch: width, bottom above the board
 SIDE_KNOB     = 23.95   # [M] tip of the side switches' knobs, left of the centre line, in their 3D model
 PWR_LEVER     = (1.3, 0.35, 1.06, 0.8)  # [M] on/off switch lever in its 3D model: width, bottom and top above the board, offset from the middle
-PWR_TRAVEL    = 2.0     # [A] room for the lever to move, end to end. CHECK the switch's datasheet
+PWR_TRAVEL    = 2.0     # [A] room for the lever to move, end to end. The MSK12C02 datasheet (4.2) gives 1.6 +-0.2, so 1.8 at most
 PWR_PAD       = (3.6, 6.0)  # [A] thumb pad in the bottom, across x along
 PWR_X         = 22.5    # [A] pad centre, left of the centre line
 PWR_FIT       = 0.2     # [A] gap around the sliding parts
+DPI_SIZE      = (4.2, 6.0, 0.8)  # [A] DPI button: width, length, and how far it stands out
+DPI_FIT       = 0.3     # [A] gap around it in its guide tube
+DPI_RIM       = 1.0     # [A] rim at its lower end, so it can't fall out
+DPI_SW        = 1.6     # [M] top of the DPI switch above the board, in its 3D model
+TUBE_T        = 1.2     # [A] wall of its guide tube
+TUBE_Z        = 11.2    # [A] lower end of the tube
+BATTERY       = (26.0, 37.0, 6.0)  # [A] room for the battery: across, along, thick. A 502535 pack is 25.5 x 37 x 5.2 at most; never squeeze it
+BATTERY_AT    = (-5.0, 45.5, 17.5) # [A] its middle (left of centre, away from the antenna), and its underside
+RIB_T         = 2.0     # [A] ribs under the roof that the battery is taped to
 MIN_FEATURE   = 1.2     # report anything thinner than this
 # ====================================================================
 
@@ -237,13 +254,30 @@ def prism(poly, x0, x1): # poly in (y,z)
 # ------------------------------ top shell ---------------------------
 shell = WALLS
 adds = []
-a0, a1, a2 = GROOVE_REAR; b0, b1, b2 = GROOVE_FRONT
+a0, a2 = GROOVE_REAR; b0, b1, b2 = GROOVE_FRONT
 def groove(y):                                         # fades to 0.3 ABOVE the surface, so the cut crosses it cleanly
-    return (GROOVE_D+.3)*(smooth((y-a0)/(a1-a0)) if y <= a2 else 1-smooth((y-b1)/(b2-b1)))-.3
+    return (GROOVE_D+.3)*(1 if y <= a2 else 1-smooth((y-b1)/(b2-b1)))-.3
 def ribbon(d0, d1, y0, y1):                            # band that follows the top line, d0..d1 below the groove floor
-    q = [(float(y), line_top(y)-groove(y)-d0) for y in np.linspace(y0, y1, 16)]; return q+[(y, z+d0-d1) for y, z in reversed(q)]
-gw = GROOVE_W/2; ZONES = ((a0, a2), (b0, b2))
-for y0, y1 in ZONES: adds.append(prism(ribbon(.05, WALL, y0-(0 if y0 == a0 else .9), y1), -gw-1.4, gw+1.4).common(outer))   # groove floor
+    q = [(float(y), line_top(y)-groove(y)-d0) for y in np.linspace(y0, y1, 60)]; return q+[(y, z+d0-d1) for y, z in reversed(q)]
+gw = GROOVE_W/2; ZONES = ((a0, b2),)
+for y0, y1 in ZONES: adds.append(prism(ribbon(.05, WALL, y0+BTN_GAP/2, y1), -gw+BTN_GAP/2, gw-BTN_GAP/2).common(outer))   # channel floor
+def under(d0, d1, y0, y1):                             # band d0..d1 below the top line
+    q = [(float(y), line_top(y)-d0) for y in np.linspace(y0, y1, 12)]; return q+[(y, z+d0-d1) for y, z in reversed(q)]
+bt, bb, bw = BRIDGE
+for d0, d1, y0, y1 in ((bt, bb, HINGE_Y-4, a0+3), (WALL-.4, bb, HINGE_Y-4, HINGE_Y-1), (GROOVE_D+.3, bb, a0+.5, a0+3)):   # the buttons close over this bridge
+    adds.append(prism(under(d0, d1, y0, y1), -bw, bw).common(outer))
+dx, dy = S(padmid('SW13'))
+def oblong(d, z0, z1):                                 # the DPI button's outline, d larger all round
+    w, l = DPI_SIZE[0]/2+d, DPI_SIZE[1]/2+d; q = box(dx-w, dy-l+w, z0, dx+w, dy+l-w, z1)
+    return q.fuse([cyl((dx, dy+k*(l-w)), 2*w, z0, z1) for k in (-1, 1)]).removeSplitter()
+adds.append(oblong(DPI_FIT+TUBE_T, TUBE_Z, 60).common(prism(under(bt, 60, HINGE_Y-4, a0+3), -20, 20)))   # guide tube under the bridge
+fx0, fx1, fg, fp = FORK; axz = Z_PCB1+AXIS_H; fr = AXLE_STUB[0]/2+fg
+fork = box(-fx1, WY-fr-fp, axz-1.9, -fx0, WY+fr+fp, 60).common(prism(ribbon(WALL/2, 60, a0+1, b2), -20, 20))
+fork = fork.cut([box(-20, WY-fr, 0, 0, WY+fr, axz), ycyl(WY, axz, 2*fr, -20, 0)]); adds.append(fork)     # open at the bottom: drops over the axle
+bw_, bl_, bh_ = BATTERY; bx, by, bz = BATTERY_AT
+for k in (-1, 0, 1):                                   # ribs the battery is taped to, with a stop at each side
+    y = by+k*(bl_/2-5); adds.append(box(bx-bw_/2-1.5, y-RIB_T/2, bz+bh_, bx+bw_/2+1.5, y+RIB_T/2, 60).common(outer))
+    for e in (-1, 1): x = bx+e*(bw_/2+.9); adds.append(box(x-.6, y-RIB_T/2, bz+bh_-3, x+.6, y+RIB_T/2, 60).common(outer))
 for h in ('H1', 'H2'):                                 # rear posts hold the shell
     adds.append(cyl(S(HOLES[h]), POST_D, Z_PCB1, 60).common(outer))
 hx = min(wall_x(HOOK_Y+d, 11.2) for d in (-HOOK_L/2, 0, HOOK_L/2))   # inner wall at the hooks
@@ -263,29 +297,47 @@ band = [(y, z+mix(EDGE_GAP, y)/2) for y, z in line] + [(y, z-mix(EDGE_GAP, y)/2)
 above = [(y, z-G) for y, z in line] + [(LENGTH+4, 60.), (HINGE_Y, 60.)]
 for s in (-1, 1):
     x0, x1 = sorted((s*(STRIP_W/2-G), s*50)); cuts.append(prism(band, x0, x1))          # edge gap
-    x0, x1 = sorted((s*(STRIP_W/2-G), s*(STRIP_W/2+G))); cuts.append(prism(above, x0, x1))  # centre gap
+    x0, x1 = sorted((s*(STRIP_W/2-G), s*(STRIP_W/2+G))); cuts.append(prism([q for q in above if q[0] >= a0]+[(a0, 60.), (a0, line_top(a0)-mix(SKIRT, a0)-G)], x0, x1))  # beside the strip
+deep = (WALL+bt)/2                                     # the gaps stop between the buttons and the bridge
+cuts.append(prism(under(-9, deep, dy, a0+G), -G, G))                                # where the buttons meet
+cuts.append(prism(under(-9, deep, a0-G, a0+G), -STRIP_W/2-G, STRIP_W/2+G))               # behind the strip
+cuts.append(oblong(.5, 0, 60).common(prism(under(-9, deep, HINGE_Y-4, a0+3), -20, 20)))   # DPI button: wider between the moving main buttons
+cuts.append(oblong(DPI_FIT, 0, 60))                                                       # and close-fitting in the bridge and tube
+m = App.Matrix(); cz = Z_BASE1; slab = outer.common(box(-60, HINGE_Y-SEAM[0]/2, line_top(HINGE_Y)-SKIRT[0], 60, HINGE_Y+SEAM[0]/2, 60))
+core = outer.common(box(-60, HINGE_Y-2, cz, 60, HINGE_Y+2, 60)); m.scale(1-2*SEAM[1]/GRIP_W, 1, 1-SEAM[1]/(line_top(HINGE_Y)-cz)); core.translate(V(0, 0, -cz)); core = core.transformGeometry(m); core.translate(V(0, 0, cz))
+sx = DPI_SIZE[0]/2+.5+WALL; cuts += [slab.cut(core).common(box(min(s*sx, s*60), 0, 0, max(s*sx, s*60), LENGTH, 60)) for s in (-1, 1)]   # seam across the back; stops beside the DPI button, or a sliver would be left behind it
 ly = S(bxy('D2'))[1]; cuts.append(cyl((LIGHT_X, ly), LIGHT_D, Z_PCB1+3, 60))          # charging light
-sy = sorted(S(padmid(r))[1] for r in ('SW11', 'SW12')); mid = sum(sy)/2             # side buttons: tongues in the left wall
-SIDE = ((SIDE_Y[0], mid-SIDE_GAP/2), (mid+SIDE_GAP/2, SIDE_Y[1])); g2 = SIDE_GAP
-cuts.append(box(-50, SIDE_Y[0]-g2, SIDE_Z[0]-g2, -20, SIDE_Y[1]+g2, SIDE_Z[0]))
-for y in (SIDE_Y[0]-g2/2, mid, SIDE_Y[1]+g2/2): cuts.append(box(-50, y-g2/2, SIDE_Z[0]-.1, -20, y+g2/2, SIDE_Z[1]))
-def side_button(y0, y1, y):
-    z0, z1, out = SIDE_CAP; lean = 2.0                 # slanted ends, sloping edges
-    ring = lambda x, d: Part.makePolygon([V(x, a, b) for a, b in ((y0+1+d, z0+d), (y1-1-lean-d, z0+d), (y1-1-d, z1-d), (y0+1+lean+d, z1-d), (y0+1+d, z0+d))])
-    skin = outer.copy(); skin.translate(V(-out, 0, 0))
-    cy, cz = (y0+y1)/2, (z0+z1)/2; peg = ycyl(cy, cz, SIDE_PEG[0], -40, -20).common(outer).cut(inner)
-    cap = Part.makeLoft([ring(-20, 0), ring(-27.5, 0), ring(-31.5, 1.6)], True, True).common(skin).cut(outer).fuse(peg).removeSplitter()
-    w, a, b = SIDE_POST; post = box(-40, y-w/2, Z_PCB1+a, -SIDE_KNOB-PLUNGER_GAP, y+w/2, Z_PCB1+b).common(outer)
-    return cap, post, ycyl(cy, cz, SIDE_PEG[1], -40, -20).common(WALLS)
-SB = [side_button(a, b, y) for (a, b), y in zip(SIDE, sy)]; cuts += [q[2] for q in SB]; caps = Part.makeCompound([q[0] for q in SB])
+sy = sorted(S(padmid(r))[1] for r in ('SW11', 'SW12'))                                     # side buttons: separate parts behind two openings
+def side_button(c, y, end):
+    """c: middle, y: its switch, end: -1 if it bends at the rear, 1 at the front"""
+    L, H, out = SIDE_SIZE; gap, th = SIDE_IN; lt, ll = SIDE_LEAF; a = math.radians(SIDE_TILT)
+    def pill(d, x):
+        r = H/2+d; q = []
+        for k, a0_ in ((1, -90), (-1, 90)): q += [(k*(L-H)/2+r*math.cos(math.radians(a0_+i*15)), r*math.sin(math.radians(a0_+i*15))) for i in range(13)]
+        q = [V(x, c[0]+u*math.cos(a)-v*math.sin(a), c[1]+u*math.sin(a)+v*math.cos(a)) for u, v in q]; return Part.makePolygon(q+q[:1])
+    moved = lambda s, x: (lambda q: (q.translate(V(x, 0, 0)), q)[1])(s.copy())
+    layer = lambda g0, g1, tool: tool.common(moved(inner, g0)).cut(moved(inner, g1))       # follows the inside of the wall
+    bar = lambda d, x0=-40, x1=-15: Part.Face(pill(d, x0)).extrude(V(x1-x0, 0, 0))
+    face = Part.makeLoft([pill(0, -15), pill(0, -26.0), pill(-1.5, -31.0)], True, True).common(moved(outer, -out)).cut(moved(inner, gap+th))
+    e = c[0]+end*L/2; ez = c[1]+math.sin(a)*end*L/2; span = lambda y0, y1, z0, z1: box(-40, min(y0, y1), z0, -20, max(y0, y1), z1)
+    pz = c[2]; lz = min(ez, max(ez-1.5, pz)); p0 = e+end*(ll+1)                            # the front pad sits lower, clear of the main button's edge
+    leaf = layer(gap, gap+lt, span(e-end*4, p0+end, lz-2, lz+2)); pad = layer(0, gap+th, span(p0, p0+end*5, pz-SIDE_PAD/2, pz+SIDE_PAD/2))
+    peg = ycyl(p0+end*2.5, pz, SIDE_PEG[0], -40, -20); hole = ycyl(p0+end*2.5, pz, SIDE_PEG[1], -40, -20)
+    w, b = SIDE_POST; arm = box(-26.4, y-w/2, Z_PCB1+b, -SIDE_KNOB-PLUNGER_GAP, y+w/2, c[1]).common(moved(inner, gap))
+    mid = (SIDE[0][0]+SIDE[1][0])/2+end*.25; rim = bar(1.3).common(box(-60, min(mid, mid+end*50), 0, 0, max(mid, mid+end*50), 60))   # 0.5 between the two rims
+    part = face.fuse([layer(gap, gap+lt, rim), leaf, pad.cut(hole), arm]).removeSplitter()
+    return part, peg.common(outer).cut(moved(inner, gap+th)), bar(SIDE_GAP).common(WALLS)
+SB = [side_button(SIDE[0], sy[0], -1), side_button(SIDE[1], sy[1], 1)]; cuts += [q[2] for q in SB]; side = Part.makeCompound([q[0] for q in SB])
 def cut_all(s, tools):                                # one at a time, and proven: a combined cut can silently skip tools
     for i, c in enumerate(tools):
         s = s.cut(c); left = s.common(c).Volume
         if left > .01 or not s.isValid(): raise RuntimeError('cut %d failed, %.2f mm3 left' % (i, left))
     return s
-top_shell = cut_all(shell, cuts)
+top_shell = cut_all(shell, cuts); TOP_CUTS = list(cuts)
 # plungers go on after the gap cuts, otherwise the edge gap slices them off the buttons
 top_shell = top_shell.fuse([cyl(S(bxy(s, SW_BTN)), PLUNGER_D, Z_PCB1+SW_H+PLUNGER_GAP, 60).common(outer) for s in ('SW9', 'SW10')] + [q[1] for q in SB]).removeSplitter()
+raised = outer.copy(); raised.translate(V(0, 0, DPI_SIZE[2]))
+dpi = oblong(0, Z_PCB1+DPI_SW+.1, 60).common(raised).fuse(oblong(DPI_RIM, Z_PCB1+DPI_SW+.1, TUBE_Z-.4)).removeSplitter()
 stage('top shell')
 
 # -------------------------------- base ------------------------------
@@ -328,7 +380,8 @@ P['SW15 encoder'] = box(28.8-BW/2, WY-5.4, Z_PCB1, 34.9-BW/2, WY+5.4, Z_PCB1+ENC
 P['U7 sensor'] = at((OPT[0], OPT[1]), 10.9, 16.2, Z_PCB1, Z_PCB1+3.0)                                                   # [A] height
 P['U7 lens'] = cyl(S(OPT), 19.0, LENS_GAP, Z_PCB0)                                                                      # [A] LM19-LSI
 P['U4 MCU'] = at(bxy('U4'), 15.5, 10.5, Z_PCB1, Z_PCB1+2.06)
-P['side caps'] = caps; P['power slider'] = slider
+P['battery space'] = box(bx-bw_/2, by-bl_/2, bz, bx+bw_/2, by+bl_/2, bz+bh_)
+P['DPI button'] = dpi; P['side buttons'] = side; P['power slider'] = slider
 def make_wheel():
     h = WHEEL_W/2; rim = ycyl(WY, wz, WHEEL_D, -h, h); rim = rim.makeChamfer(.7, [e for e in rim.Edges if e.Curve.TypeId == 'Part::GeomCircle'])
     for i in range(WHEEL_GRIPS):                       # grooves across the rim
@@ -345,7 +398,7 @@ for i, s in enumerate(bs.Solids):
     allp['PCB' if b.XLength > 40 else n] = s
 
 # ------------------------------- checks -----------------------------
-say('\nSOLIDS (1 each expected): top %d (valid %s), base %d (valid %s), wheel %d (valid %s), slider %d (valid %s), side caps %d of 2 (valid %s)' % (len(top_shell.Solids), top_shell.isValid(), len(base.Solids), base.isValid(), len(wheel.Solids), wheel.isValid(), len(slider.Solids), slider.isValid(), len(caps.Solids), caps.isValid()))
+say('\nSOLIDS (1 each expected): top %d (valid %s), base %d (valid %s), wheel %d (valid %s), slider %d (valid %s), side buttons %d of 2 (valid %s), DPI button %d (valid %s)' % (len(top_shell.Solids), top_shell.isValid(), len(base.Solids), base.isValid(), len(wheel.Solids), wheel.isValid(), len(slider.Solids), slider.isValid(), len(side.Solids), side.isValid(), len(dpi.Solids), dpi.isValid()))
 say('Outer size: %.2f x %.2f x %.2f (height incl. feet %.2f)' % (top_shell.BoundBox.XLength, top_shell.BoundBox.YLength, top_shell.BoundBox.ZLength, top_shell.BoundBox.ZMax))
 say('\nOVERLAPS (volume mm3):'); bad = 0
 v = top_shell.common(base).Volume
@@ -356,10 +409,27 @@ for m, t in (('top shell', top_shell), ('base', base)):
     for n, s in allp.items():
         v = s.common(t).Volume
         if v > 1e-3: say('  %s / %s: %.3f' % (n, m, v)); bad += 1
+pcb_ = allp['PCB']
+for n in ('DPI button', 'side buttons', 'battery space'):
+    for m, o in allp.items():
+        if m not in P:
+            v = o.common(P[n]).Volume
+            if v > 1e-3: say('  %s / %s: %.3f' % (m, n, v)); bad += 1
 for n, s in allp.items():                              # the axle passes through the real encoder model
     if n != 'wheel' and n not in P:
         v = s.common(wheel).Volume
         if v > 1e-3: say('  %s / wheel: %.3f' % (n, v)); bad += 1
+click = wheel.copy(); click.rotate(V(7.7, WY, wz), V(0, 1, 0), -math.degrees(math.atan(CLICK_TRAVEL/(7.7+8.8))))   # scroll click: the left end goes down
+low = click.common(box(-9.3, WY-5, 0, -8.3, WY+5, 60)).BoundBox.ZMin-wheel.common(box(-9.3, WY-5, 0, -8.3, WY+5, 60)).BoundBox.ZMin
+if not -CLICK_TRAVEL*1.1 < low < -CLICK_TRAVEL*.9: say('  scroll click check is wrong: the axle moved %+.2f' % low); bad += 1
+for n, o in (('top shell', top_shell), ('board', pcb_), ('base', base)):
+    v = click.common(o).Volume
+    if v > 1e-3: say('  wheel clicked / %s: %.3f' % (n, v)); bad += 1
+for i, (n, o) in enumerate(P.items()):                 # the separate parts against each other
+    if n in ('wheel', 'DPI button', 'side buttons', 'power slider', 'battery space'):
+        for n2, o2 in list(P.items())[i+1:]:
+            v = o.common(o2).Volume
+            if v > 1e-3: say('  %s / %s: %.3f' % (n, n2, v)); bad += 1
 real = Part.makeCompound([s for n, s in allp.items() if n not in P and not (abs(s.BoundBox.XMin-S(bxy('SW16', 0, 2.85))[0]) < .1)])   # all but the lever, which moves too
 for d in (-PWR_TRAVEL/2, 0, PWR_TRAVEL/2):              # the slider at both ends and in the middle
     q = slider.copy(); q.translate(V(0, PWR_LEVER[3]+d, 0))
@@ -372,7 +442,7 @@ if v > 1e-3: say('  power slider / switch lever: %.3f' % v); bad += 1
 say('  none' if not bad else '  %d overlap(s)' % bad)
 say('\nSMALLEST GAPS (mm):')
 pcb = allp['PCB']
-for n in ['SW9 main switch','SW10 main switch','SW13 DPI switch','J1 USB-C','SW15 encoder','U7 sensor','U4 MCU','wheel','power slider']:
+for n in ['SW9 main switch','SW10 main switch','SW13 DPI switch','J1 USB-C','SW15 encoder','U7 sensor','U4 MCU','wheel','battery space','DPI button','power slider','side buttons']:
     say('  %-20s to top shell %.2f' % (n, P[n].distToShape(top_shell)[0]))
 say('  lens stand-in to base %.2f (0 = rests on it), to standoffs/hooks clear' % P['U7 lens'].distToShape(base)[0])
 b = pcb.BoundBox
@@ -381,8 +451,14 @@ for n, x0 in (('left', -BW/2), ('right', BW/2-3)):
 say('  board to wall anywhere %.2f; rear %.2f' % (pcb.distToShape(WALLS)[0], pcb.common(box(-5, YB, 0, 5, YB+3, 30)).distToShape(WALLS)[0]))
 for r in ('SW11', 'SW12'):
     q = [s for n, s in allp.items() if n.startswith('board.step') and abs(s.BoundBox.Center.x+BW/2-2) < 1.5 and abs(s.BoundBox.Center.y-YB-bxy(r)[1]) < 1]
-    if q: say('  %s side switch to its button %.2f' % (r, min(s.distToShape(top_shell)[0] for s in q)))
+    if q: say('  %s side switch to its button %.2f' % (r, min(s.distToShape(side)[0] for s in q)))
+sbg = SB[0][0].distToShape(SB[1][0])[0]; say('  side buttons to each other %.2f%s' % (sbg, '' if sbg > .3 else '  <-- THEY TOUCH'))
 say('  wheel to PCB slot %.2f, wheel to base %.2f' % (P['wheel'].distToShape(pcb)[0], P['wheel'].distToShape(base)[0]))
+sc = min((s for n, s in allp.items() if n not in P and n != 'PCB'), key=lambda q: abs(q.BoundBox.Center.x-S(padmid('SW14'))[0])+abs(q.BoundBox.Center.y-S(padmid('SW14'))[1]))
+say('  wheel axle to the scroll click switch %.2f' % wheel.distToShape(sc)[0])
+rim = lambda s, x: Part.makeLine(V(x, dy, Z_PCB1+DPI_SW), V(x, dy, 40)).common(s).BoundBox; x = dx+DPI_SIZE[0]/2+.7   # measured where the rim sits under the tube
+say('  DPI button to its switch %.2f, its rim to the guide tube %.2f' % (dpi.BoundBox.ZMin-(Z_PCB1+DPI_SW), rim(top_shell, x).ZMin-rim(dpi, x).ZMax))
+say('  battery space to the parts on the board %.2f' % min(s.distToShape(P['battery space'])[0] for n, s in allp.items() if n not in P))
 say('  wheel axle in the encoder hole: %.2f across flats in 1.72' % AXLE_HEX)
 say('  wheel above the shell: %.2f straight up, %.2f measured square to the slope' % (wz+WHEEL_D/2-top(WY), WHEEL_D/2-min(math.hypot(y-WY, top(y)-wz) for y in np.linspace(WY-15, WY+15, 301))))
 say('  shell above the USB opening, thinnest: %.2f' % min(Part.makeLine(V(x, y, uz), V(x, y, 40)).common(top_shell).Length for x in (-6, 0, 6) for y in np.arange(LENGTH-6, top_shell.BoundBox.YMax-.3, .25)))
@@ -392,6 +468,7 @@ say('  hook overlap on ledge %.2f' % (xo+1.1-(hx-1.25)))
 if KEEP:
     k = box(KEEP[0]-BW/2, KEEP[1]+YB, 0, KEEP[2]-BW/2, KEEP[3]+YB, 60)
     say('\nANTENNA keep-out: board x %.1f-%.1f, y %.1f-%.1f = %s side, shell Y %.1f-%.1f' % (KEEP[0], KEEP[2], KEEP[1], KEEP[3], 'RIGHT' if KEEP[0] > BW/2 else 'LEFT', KEEP[1]+YB, KEEP[3]+YB))
+    say('  battery space to keep-out %.2f' % P['battery space'].distToShape(k)[0])
     for h in HOLES: say('  %s screw post to keep-out %.2f' % (h, cyl(S(HOLES[h]), POST_D, 1, 20).distToShape(k)[0]))
 
 def mesh(s, tol=.03): return MeshPart.meshFromShape(Shape=s.copy(), LinearDeflection=tol, AngularDeflection=.15 if tol < .1 else .3, Relative=False)
@@ -400,9 +477,9 @@ def clean_mesh(s):                                     # finer and finer until n
         m = MeshPart.meshFromShape(Shape=s.copy(), LinearDeflection=tol, AngularDeflection=ang, Relative=False)
         if m.isSolid() and not m.hasSelfIntersections(): break
     return m
-MT, MB, MW, MS, MC = [clean_mesh(q) for q in (top_shell, base, wheel, slider, caps)]
+MT, MB, MW, MS, MC, MD = [clean_mesh(q) for q in (top_shell, base, wheel, slider, side, dpi)]
 def tris(m): return np.array([[p for p in f.Points] for f in m.Facets], float)
-def thickness(T, name, seed=1, n=6000):
+def thickness(T, name, near_cuts=None, seed=1, n=6000):
     """ray from random surface points, inwards along the normal, to the opposite face"""
     rng = np.random.default_rng(seed); a, e1, e2 = T[:, 0], T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]
     N = np.cross(e1, e2); A = np.linalg.norm(N, axis=1); ok = A > 1e-9; a, e1, e2, N, A = a[ok], e1[ok], e2[ok], N[ok], A[ok]; N /= A[:, None]
@@ -419,10 +496,12 @@ def thickness(T, name, seed=1, n=6000):
         k = t.argmin(1); d1 = t.min(1); opp = np.abs((N[k]*D[j:j+100]).sum(1)) > .85   # surfaces within ~30 deg of parallel; sharp edges are not walls
         out[j:j+100] = np.where(opp, d1, np.nan)
     out[out > R] = R; ok = np.isfinite(out); O, out = O[ok], out[ok]; thin = out < MIN_FEATURE-.02; say('  %s: median %.2f, 1st percentile %.2f, minimum %.2f; %.1f%% of samples under %.1f' % (name, np.median(out), np.percentile(out, 1), out.min(), 100*thin.mean(), MIN_FEATURE))
+    if near_cuts is not None and thin.any():          # a cut through a sloping wall leaves a sharp rim; that is not a thin wall
+        far = [min(Part.Vertex(V(*map(float, q))).distToShape(c)[0] for c in near_cuts) for q in O[thin]]; say('     farthest thin spot from a button gap, seam or opening: %.2f mm%s' % (max(far), ' (sharp rims beside the cuts)' if max(far) < WALL else '  <-- A THIN WALL'))
     cells = {}
     for p, t in zip(O[thin], out[thin]): cells.setdefault(tuple((np.round(p/6)*6).astype(int)), []).append(t)
     for c, t in sorted(cells.items(), key=lambda z: min(z[1]))[:14]: say('     thin near X%+d Y%d Z%d: %.2f (%d samples)' % (*c, min(t), len(t)))
-stage('gaps and overlaps'); say('\nWALL THICKNESS (sampled, between facing surfaces):'); thickness(tris(MT), 'top shell'); thickness(tris(MB), 'base')
+stage('gaps and overlaps'); say('\nWALL THICKNESS (sampled, between facing surfaces):'); thickness(tris(MT), 'top shell', TOP_CUTS); thickness(tris(MB), 'base')
 
 stage('thickness')
 # ------------------------------- outputs ----------------------------
@@ -430,13 +509,12 @@ doc = App.newDocument('shell')
 def put(n, s): o = doc.addObject('Part::Feature', n); o.Shape = s; return o
 put('top_shell', top_shell); put('base', base); put('board', bs)
 for n, s in P.items(): put('standin_'+re.sub(r'\W+', '_', n), s)
-x, y = S(padmid('SW13')); put('MARK_DPI_button', cyl((x, y), 5, top(y), top(y)+1))
 if KEEP: put('MARK_antenna_keepout', box(KEEP[0]-BW/2, KEEP[1]+YB, Z_PCB1, KEEP[2]-BW/2, KEEP[3]+YB, Z_PCB1+3))
 doc.recompute(); doc.saveAs(os.path.join(OUT, 'shell.FCStd'))
-top_shell.exportStep(os.path.join(OUT, 'top_shell.step')); base.exportStep(os.path.join(OUT, 'base.step')); wheel.exportStep(os.path.join(OUT, 'wheel.step')); slider.exportStep(os.path.join(OUT, 'power_slider.step')); caps.exportStep(os.path.join(OUT, 'side_caps.step'))
-MT.write(os.path.join(OUT, 'top_shell.stl')); MB.write(os.path.join(OUT, 'base.stl')); MW.write(os.path.join(OUT, 'wheel.stl')); MS.write(os.path.join(OUT, 'power_slider.stl')); MC.write(os.path.join(OUT, 'side_caps.stl'))
-say('\nSTL watertight: top %s, base %s, wheel %s, slider %s, side caps %s' % tuple(m.isSolid() for m in (MT, MB, MW, MS, MC)))
-say('STL self-intersections: top %s, base %s, wheel %s, slider %s, side caps %s' % tuple(m.hasSelfIntersections() for m in (MT, MB, MW, MS, MC)))
+top_shell.exportStep(os.path.join(OUT, 'top_shell.step')); base.exportStep(os.path.join(OUT, 'base.step')); wheel.exportStep(os.path.join(OUT, 'wheel.step')); slider.exportStep(os.path.join(OUT, 'power_slider.step')); side.exportStep(os.path.join(OUT, 'side_buttons.step')); dpi.exportStep(os.path.join(OUT, 'dpi_button.step'))
+MT.write(os.path.join(OUT, 'top_shell.stl')); MB.write(os.path.join(OUT, 'base.stl')); MW.write(os.path.join(OUT, 'wheel.stl')); MS.write(os.path.join(OUT, 'power_slider.stl')); MC.write(os.path.join(OUT, 'side_buttons.stl')); MD.write(os.path.join(OUT, 'dpi_button.stl'))
+say('\nSTL watertight: top %s, base %s, wheel %s, slider %s, side buttons %s, DPI button %s' % tuple(m.isSolid() for m in (MT, MB, MW, MS, MC, MD)))
+say('STL self-intersections: top %s, base %s, wheel %s, slider %s, side buttons %s, DPI button %s' % tuple(m.hasSelfIntersections() for m in (MT, MB, MW, MS, MC, MD)))
 say('Volume, STEP / STL: top %.0f / %.0f, base %.0f / %.0f mm3' % (top_shell.Volume, MT.Volume, base.Volume, MB.Volume))
 
 stage('files written')
@@ -460,13 +538,13 @@ def render(items, az, el, W=900, H=620, scale=6.2):
         img[hit] = al*li[hit]+(1-al)*img[hit]
         if al == 1: zb = lz
     return Image.fromarray(img.clip(0, 255).astype('uint8'))
-DARK = ('side caps', 'power slider', 'wheel'); TT, TB = tris(MT), tris(MB); BD = tris(mesh(bs, .3)); ST = [(tris(mesh(s, .2)), (70, 75, 85) if n in DARK else (190, 150, 60), 1) for n, s in P.items()]
+DARK = ('DPI button', 'side buttons', 'power slider', 'wheel'); TT, TB = tris(MT), tris(MB); BD = tris(mesh(bs, .3)); ST = [(tris(mesh(s, .2)), (70, 75, 85) if n in DARK else (190, 150, 60), 1) for n, s in P.items()]
 SH = (120, 160, 205); BC = (90, 95, 105); GR = (40, 130, 80)
-views = [('Left side: side buttons, light hole', render([(TT, SH, 1), (TB, BC, 1)]+ST[-3:], 150, 30)),
+views = [('Left side: side buttons, light hole', render([(TT, SH, 1), (TB, BC, 1)]+ST[-4:], 150, 30)),
          ('Shell see-through, board inside', render([(TT, SH, .35), (TB, BC, 1), (BD, GR, 1)]+ST, 145, 32)),
          ('From above, see-through (front at the right)', render([(TT, SH, .35), (TB, BC, 1), (BD, GR, 1)]+ST, 0, 89.9)),
-         ('Side (front at the right)', render([(TT, SH, 1), (TB, BC, 1)]+ST[-3:], 0, 0)),
-         ('Front', render([(TT, SH, 1), (TB, BC, 1)]+ST, 90, 6)), ('From below: on/off slider, sensor opening', render([(TT, SH, 1), (TB, (150, 155, 165), 1)]+ST[-3:], 150, -50)),]
+         ('Side (front at the right)', render([(TT, SH, 1), (TB, BC, 1)]+ST[-4:], 0, 0)),
+         ('Front', render([(TT, SH, 1), (TB, BC, 1)]+ST, 90, 6)), ('From below: on/off slider, sensor opening', render([(TT, SH, 1), (TB, (150, 155, 165), 1)]+ST[-4:], 150, -50)),]
 sheet = Image.new('RGB', (1800, 1860), 'white'); dr = ImageDraw.Draw(sheet)
 for i, (n, im) in enumerate(views): sheet.paste(im, (900*(i % 2), 620*(i//2))); dr.text((900*(i % 2)+15, 620*(i//2)+12), n, fill=(20, 20, 20), font_size=24)
 sheet.save(os.path.join(OUT, 'preview.png'))
