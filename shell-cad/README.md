@@ -26,7 +26,7 @@ The script reads the KiCad board without changing it and replaces the files in `
 | `SIDE_KNOB` | 23.95 mm | Where the side switches' knobs end, from their 3D model. It sets the 0.1 mm gap to the buttons |
 | `CLICK_TOP` | 7.3 mm | Height of the scroll click switch, from its part name. The wheel's axle rests just above it |
 | `BATTERY` | 25 × 37 × 6 mm | Room for the battery, including its protection board. Measure yours before you print |
-| `PWR_TRAVEL` | 2.0 mm | How far the on/off switch's lever moves. An assumption: check the switch's datasheet |
+| `PWR_TRAVEL` | 2.0 mm | Room for the on/off switch's lever. It moves 1.6 ± 0.2 mm (MSK12C02 datasheet, section 4.2), so this leaves 0.2 mm spare |
 | `FOOT_T` | 0.8 mm | Use the thickness of the feet you buy |
 | `USB_OPEN` | 12.8 × 6.8 mm | Check it against your cable's plastic grip |
 | `PILOT_D` | 1.6 mm | Test M2 screws in your material first |
@@ -34,8 +34,8 @@ The script reads the KiCad board without changing it and replaces the files in `
 ## Known limits
 
 - The check report finds no overlaps, but a few spots of the top shell are thin: about 0.5 mm at the thinnest, against 1.6 mm normally.
-- The wheel's axle turns the encoder on the right. Its left end rests on the scroll click switch and is guided by a small fork. To click, the axle has to tilt about 1 degree in the encoder's hole. That needs a test with the real encoder.
-- No battery has been chosen. The board is set to charge at about 100 mA (R3, 10 kΩ), so check that your battery allows this.
+- The wheel's axle turns the encoder on the right. Its left end rests on the scroll click switch and is guided by a small fork. To click, the axle has to tilt about 1 degree in the encoder's hole. The encoder's product page gives no limit for tilt, and the tilt puts a sideways load on its shaft. Test this with the real parts. If it binds, the axle needs a flexible joint at the encoder.
+- No battery has been chosen. The board charges at about 100 mA (R3, 10 kΩ) and stops after about 6 hours, so about 400 mAh is a sensible size. Check that your battery allows this, and test a full charge.
 - Feet recesses are not done.
 - The two side buttons sit 0.5 mm apart inside the shell, so clean up the print there.
 - Button feel, hook strength and hinge life are not calculated.
