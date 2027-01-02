@@ -27,16 +27,15 @@ The script reads the KiCad board without changing it and replaces the files in `
 | `CLICK_TOP` | 7.3 mm | Height of the scroll click switch, from its part name. The wheel's axle rests just above it |
 | `BATTERY` | 26 × 37 × 6 mm | Room for the battery, including its protection board. Measure yours before you print, and never squeeze it in |
 | `PWR_TRAVEL` | 2.0 mm | Room for the on/off switch's lever. It moves 1.6 ± 0.2 mm (MSK12C02 datasheet, section 4.2), so this leaves 0.2 mm spare |
-| `FOOT_T` | 0.8 mm | Use the thickness of the feet you buy |
+| `FOOT_T` | 0.8 mm | Buy feet about 0.8 mm thick (0.6 to 1.0 mm keeps the sensor in range) and stick them flat on the base. There are no recesses on purpose: they would lower the mouse and bring the sensor too close to the desk |
 | `USB_OPEN` | 12.8 × 6.8 mm | Check it against your cable's plastic grip |
 | `PILOT_D` | 1.6 mm | Test M2 screws in your material first |
 
 ## Known limits
 
-- The check report finds no overlaps, but a few spots of the top shell are thin: about 0.5 mm at the thinnest, against 1.6 mm normally.
+- The check report finds no overlaps, but the top shell has sharp rims beside the button gaps, seam and openings: about 0.5 mm at the thinnest. Away from those cuts the wall is 1.6 mm.
 - The wheel's axle turns the encoder on the right. Its left end rests on the scroll click switch and is guided by a small fork. To click, the axle has to tilt about 1 degree in the encoder's hole. The narrow part of the hole is only 1.7 mm long, so there should be enough play for that. Alps gives no limit for the sideways force, so test the feel and wear with real parts. If it binds, the axle needs a flexible joint at the encoder.
 - No battery has been bought or tested. A 502535 pack (3.7 V, 400 mAh) with a protection board should fit: [one maker's](https://cdn.sparkfun.com/datasheets/Prototyping/spe-00-502535-400mah-en-1.0ver.pdf) is at most 25.5 × 37 × 5.2 mm and allows 400 mA charging. The board charges at about 100 mA (R3, 10 kΩ) and stops after about 6 hours, so test a full charge.
-- Feet recesses are not done.
 - The two side buttons sit 0.5 mm apart inside the shell, so clean up the print there.
 - Button feel, hook strength and hinge life are not calculated.
 

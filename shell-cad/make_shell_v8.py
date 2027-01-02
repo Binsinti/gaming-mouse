@@ -299,13 +299,13 @@ for s in (-1, 1):
     x0, x1 = sorted((s*(STRIP_W/2-G), s*50)); cuts.append(prism(band, x0, x1))          # edge gap
     x0, x1 = sorted((s*(STRIP_W/2-G), s*(STRIP_W/2+G))); cuts.append(prism([q for q in above if q[0] >= a0]+[(a0, 60.), (a0, line_top(a0)-mix(SKIRT, a0)-G)], x0, x1))  # beside the strip
 deep = (WALL+bt)/2                                     # the gaps stop between the buttons and the bridge
-cuts.append(prism(under(-9, deep, HINGE_Y, a0+G), -G, G))                                # where the buttons meet
+cuts.append(prism(under(-9, deep, dy, a0+G), -G, G))                                # where the buttons meet
 cuts.append(prism(under(-9, deep, a0-G, a0+G), -STRIP_W/2-G, STRIP_W/2+G))               # behind the strip
 cuts.append(oblong(.5, 0, 60).common(prism(under(-9, deep, HINGE_Y-4, a0+3), -20, 20)))   # DPI button: wider between the moving main buttons
 cuts.append(oblong(DPI_FIT, 0, 60))                                                       # and close-fitting in the bridge and tube
 m = App.Matrix(); cz = Z_BASE1; slab = outer.common(box(-60, HINGE_Y-SEAM[0]/2, line_top(HINGE_Y)-SKIRT[0], 60, HINGE_Y+SEAM[0]/2, 60))
 core = outer.common(box(-60, HINGE_Y-2, cz, 60, HINGE_Y+2, 60)); m.scale(1-2*SEAM[1]/GRIP_W, 1, 1-SEAM[1]/(line_top(HINGE_Y)-cz)); core.translate(V(0, 0, -cz)); core = core.transformGeometry(m); core.translate(V(0, 0, cz))
-cuts.append(slab.cut(core))                            # seam across the back
+sx = DPI_SIZE[0]/2+.5+WALL; cuts += [slab.cut(core).common(box(min(s*sx, s*60), 0, 0, max(s*sx, s*60), LENGTH, 60)) for s in (-1, 1)]   # seam across the back; stops beside the DPI button, or a sliver would be left behind it
 ly = S(bxy('D2'))[1]; cuts.append(cyl((LIGHT_X, ly), LIGHT_D, Z_PCB1+3, 60))          # charging light
 sy = sorted(S(padmid(r))[1] for r in ('SW11', 'SW12'))                                     # side buttons: separate parts behind two openings
 def side_button(c, y, end):
@@ -333,7 +333,7 @@ def cut_all(s, tools):                                # one at a time, and prove
         s = s.cut(c); left = s.common(c).Volume
         if left > .01 or not s.isValid(): raise RuntimeError('cut %d failed, %.2f mm3 left' % (i, left))
     return s
-top_shell = cut_all(shell, cuts)
+top_shell = cut_all(shell, cuts); TOP_CUTS = list(cuts)
 # plungers go on after the gap cuts, otherwise the edge gap slices them off the buttons
 top_shell = top_shell.fuse([cyl(S(bxy(s, SW_BTN)), PLUNGER_D, Z_PCB1+SW_H+PLUNGER_GAP, 60).common(outer) for s in ('SW9', 'SW10')] + [q[1] for q in SB]).removeSplitter()
 raised = outer.copy(); raised.translate(V(0, 0, DPI_SIZE[2]))
@@ -479,7 +479,7 @@ def clean_mesh(s):                                     # finer and finer until n
     return m
 MT, MB, MW, MS, MC, MD = [clean_mesh(q) for q in (top_shell, base, wheel, slider, side, dpi)]
 def tris(m): return np.array([[p for p in f.Points] for f in m.Facets], float)
-def thickness(T, name, seed=1, n=6000):
+def thickness(T, name, near_cuts=None, seed=1, n=6000):
     """ray from random surface points, inwards along the normal, to the opposite face"""
     rng = np.random.default_rng(seed); a, e1, e2 = T[:, 0], T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]
     N = np.cross(e1, e2); A = np.linalg.norm(N, axis=1); ok = A > 1e-9; a, e1, e2, N, A = a[ok], e1[ok], e2[ok], N[ok], A[ok]; N /= A[:, None]
@@ -496,10 +496,12 @@ def thickness(T, name, seed=1, n=6000):
         k = t.argmin(1); d1 = t.min(1); opp = np.abs((N[k]*D[j:j+100]).sum(1)) > .85   # surfaces within ~30 deg of parallel; sharp edges are not walls
         out[j:j+100] = np.where(opp, d1, np.nan)
     out[out > R] = R; ok = np.isfinite(out); O, out = O[ok], out[ok]; thin = out < MIN_FEATURE-.02; say('  %s: median %.2f, 1st percentile %.2f, minimum %.2f; %.1f%% of samples under %.1f' % (name, np.median(out), np.percentile(out, 1), out.min(), 100*thin.mean(), MIN_FEATURE))
+    if near_cuts is not None and thin.any():          # a cut through a sloping wall leaves a sharp rim; that is not a thin wall
+        far = [min(Part.Vertex(V(*map(float, q))).distToShape(c)[0] for c in near_cuts) for q in O[thin]]; say('     farthest thin spot from a button gap, seam or opening: %.2f mm%s' % (max(far), ' (sharp rims beside the cuts)' if max(far) < WALL else '  <-- A THIN WALL'))
     cells = {}
     for p, t in zip(O[thin], out[thin]): cells.setdefault(tuple((np.round(p/6)*6).astype(int)), []).append(t)
     for c, t in sorted(cells.items(), key=lambda z: min(z[1]))[:14]: say('     thin near X%+d Y%d Z%d: %.2f (%d samples)' % (*c, min(t), len(t)))
-stage('gaps and overlaps'); say('\nWALL THICKNESS (sampled, between facing surfaces):'); thickness(tris(MT), 'top shell'); thickness(tris(MB), 'base')
+stage('gaps and overlaps'); say('\nWALL THICKNESS (sampled, between facing surfaces):'); thickness(tris(MT), 'top shell', TOP_CUTS); thickness(tris(MB), 'base')
 
 stage('thickness')
 # ------------------------------- outputs ----------------------------
