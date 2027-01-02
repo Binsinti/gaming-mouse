@@ -2,7 +2,7 @@
 
 A test-fit model, not a finished design. All sizes are at the top of `make_shell_v8.py`. The curves are original; nothing is traced or imported from another product.
 
-To rebuild it (about a minute), run this in this folder:
+To rebuild it (about two minutes), run this in this folder:
 
     & "C:\Program Files\FreeCAD 26.3\bin\freecadcmd.exe" make_shell_v8.py
 
@@ -11,8 +11,8 @@ The script reads the KiCad board without changing it and replaces the files in `
 | File in `v8` | What it is |
 |---|---|
 | `shell.FCStd` | FreeCAD model with the shell, base and board |
-| `top_shell.stl`, `base.stl`, `wheel.stl`, `power_slider.stl`, `side_caps.stl` | For printing |
-| `top_shell.step`, `base.step`, `wheel.step`, `power_slider.step`, `side_caps.step` | For editing in other CAD programs |
+| `top_shell.stl`, `base.stl`, `wheel.stl`, `power_slider.stl`, `side_buttons.stl` | For printing |
+| `top_shell.step`, `base.step`, `wheel.step`, `power_slider.step`, `side_buttons.step` | For editing in other CAD programs |
 | `check_report.txt` | Fit, overlap and wall thickness results |
 
 ## Measure before a final print
@@ -31,9 +31,10 @@ The script reads the KiCad board without changing it and replaces the files in `
 
 ## Known limits
 
-- The check report finds no overlaps, but a few spots of the top shell are thin: 0.57 mm at the thinnest, against 1.6 mm normally.
+- The check report finds no overlaps, but a few spots of the top shell are thin: 0.51 mm at the thinnest, against 1.6 mm normally.
 - The wheel's axle turns the encoder on the right. Nothing holds its left end yet, and the scroll click isn't worked out.
 - DPI button, wheel support, battery space and feet recesses are not done.
+- The two side buttons sit 0.5 mm apart inside the shell, so clean up the print there.
 - Button feel, hook strength and hinge life are not calculated.
 
 ## Printing
@@ -47,7 +48,7 @@ The script reads the KiCad board without changing it and replaces the files in `
 ## Assembly
 
 1. Hook the power slider onto the board's left edge, with its notch over the switch's lever. Lower the board, lens and slider onto the base together, so the slider's pad drops into its slot, then fit two M2 × 5 screws at the front, from above.
-2. Glue the two side caps into the holes in the side buttons. Keep glue out of the gaps, or the buttons won't move.
+2. Put each side button through its opening from the inside, and glue only the pad at its end onto the peg in the wall. The rest has to stay free, because the thin strip next to the pad bends when you press.
 3. Press the shell on until the two front hooks click.
 4. Fit two M2 × 10 screws at the rear, from below.
 
