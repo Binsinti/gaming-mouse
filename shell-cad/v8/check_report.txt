@@ -54,30 +54,30 @@ SMALLEST GAPS (mm):
   hook overlap on ledge 0.80
 
 ANTENNA keep-out: board x 43.2-48.0, y 8.0-34.0 = RIGHT side, shell Y 27.7-53.7
-  battery space to keep-out 11.75
+  battery space to keep-out 11.25
   H1 screw post to keep-out 36.95
   H2 screw post to keep-out 1.50
   H3 screw post to keep-out 62.65
   H4 screw post to keep-out 49.50
 
 WALL THICKNESS (sampled, between facing surfaces):
-  top shell: median 1.60, 1st percentile 1.20, minimum 0.57; 0.5% of samples under 1.2
-     thin near X+24 Y96 Z18: 0.57 (2 samples)
-     thin near X-24 Y84 Z24: 0.80 (2 samples)
-     thin near X+24 Y108 Z18: 0.85 (6 samples)
-     thin near X-24 Y90 Z24: 0.85 (2 samples)
-     thin near X+24 Y102 Z18: 0.88 (3 samples)
-     thin near X-24 Y102 Z18: 0.91 (1 samples)
-     thin near X-24 Y108 Z18: 0.92 (2 samples)
-     thin near X-24 Y84 Z30: 0.92 (1 samples)
-     thin near X+6 Y108 Z18: 0.93 (1 samples)
-     thin near X+24 Y84 Z24: 0.96 (4 samples)
-     thin near X-18 Y114 Z12: 1.03 (2 samples)
-     thin near X-24 Y114 Z12: 1.03 (2 samples)
-     thin near X+24 Y78 Z30: 1.04 (1 samples)
+  top shell: median 1.60, 1st percentile 1.20, minimum 0.57; 0.3% of samples under 1.2
+     thin near X+0 Y66 Z36: 0.57 (5 samples)
+     thin near X+24 Y96 Z18: 0.63 (3 samples)
+     thin near X+24 Y102 Z18: 0.75 (1 samples)
+     thin near X-24 Y108 Z18: 0.77 (1 samples)
+     thin near X+6 Y108 Z18: 0.95 (1 samples)
+     thin near X+24 Y108 Z12: 0.96 (1 samples)
+     thin near X-24 Y96 Z18: 0.97 (2 samples)
+     thin near X-24 Y84 Z24: 1.02 (2 samples)
      thin near X+18 Y66 Z30: 1.05 (1 samples)
+     thin near X+24 Y84 Z24: 1.06 (1 samples)
+     thin near X-24 Y72 Z30: 1.07 (1 samples)
+     thin near X+18 Y66 Z36: 1.07 (1 samples)
+     thin near X-24 Y102 Z18: 1.08 (2 samples)
+     thin near X-12 Y66 Z36: 1.10 (3 samples)
   base: median 1.60, 1st percentile 1.20, minimum 1.20; 0.0% of samples under 1.2
 
 STL watertight: top True, base True, wheel True, slider True, side buttons True, DPI button True
 STL self-intersections: top False, base False, wheel False, slider False, side buttons False, DPI button False
-Volume, STEP / STL: top 22361 / 22357, base 9899 / 9905 mm3
+Volume, STEP / STL: top 22416 / 22413, base 9899 / 9905 mm3

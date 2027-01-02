@@ -55,8 +55,8 @@ This reruns KiCad's checks, compares the firmware's 14 pins and the parts list w
 
 ## Still to do
 
-- Measure the height between the sensor lens and the board. The shell uses an assumed 3.4 mm.
-- Choose a battery. The shell has room for one up to 25 × 37 × 6 mm, and about 400 mAh suits the charger.
+- Check the height between the sensor lens and the board with real parts. The shell uses 3.4 mm, from PixArt's drawing for a sensor with the same lens.
+- Buy and test a battery. A 502535 pack (3.7 V, 400 mAh) with a protection board should fit the shell and the charger.
 - Test a full charge. The mouse and the battery share the 100 mA from USB, so charge with the mouse switched off. The switch turns off the 3.0 V supply; it doesn't cut the battery off completely.
 - Add recesses for the feet.
 - Order a board and run the hardware test.

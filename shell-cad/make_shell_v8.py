@@ -52,7 +52,7 @@ PILOT_L       = 8.0     # [A] pilot depth in the rear shell posts
 FOOT_T        = 0.8     # [A] PTFE feet thickness
 LENS_RECESS   = 0.0     # [A] pocket under the lens; lowers the lens. gap = FOOT_T + BASE_T - LENS_RECESS
 LENS_GAP_RANGE= (2.2, 2.6)  # [M] PixArt PAW3395 lens plane to surface, typical 2.4
-LENS_TO_PCB   = 3.4     # [A] CRITICAL: lens reference plane to underside of the board. MEASURE THIS
+LENS_TO_PCB   = 3.4     # [M] CRITICAL: lens reference plane to underside of the board. PixArt's PMW3389 drawing (same LM19-LSI lens): 7.40 - 1.60 - 2.40. Check with the real parts
 SENSOR_OPEN   = (9.0, 12.0)  # [A] sensor opening X, Y. Replace with the lens datasheet's shape
 USB_OPEN      = (12.8, 6.8) # [A] USB-C opening width, height (room for the cable's plastic grip)
 USB_BODY      = (8.94, 7.3, 3.26)  # [A] USB-C socket width, depth, height
@@ -106,7 +106,7 @@ DPI_RIM       = 1.0     # [A] rim at its lower end, so it can't fall out
 DPI_SW        = 1.6     # [M] top of the DPI switch above the board, in its 3D model
 TUBE_T        = 1.2     # [A] wall of its guide tube
 TUBE_Z        = 11.2    # [A] lower end of the tube
-BATTERY       = (25.0, 37.0, 6.0)  # [A] room for the battery: across, along, thick. Includes its protection board
+BATTERY       = (26.0, 37.0, 6.0)  # [A] room for the battery: across, along, thick. A 502535 pack is 25.5 x 37 x 5.2 at most; never squeeze it
 BATTERY_AT    = (-5.0, 45.5, 17.5) # [A] its middle (left of centre, away from the antenna), and its underside
 RIB_T         = 2.0     # [A] ribs under the roof that the battery is taped to
 MIN_FEATURE   = 1.2     # report anything thinner than this
