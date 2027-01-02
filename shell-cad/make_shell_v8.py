@@ -56,8 +56,12 @@ LENS_TO_PCB   = 3.4     # [A] CRITICAL: lens reference plane to underside of the
 SENSOR_OPEN   = (9.0, 12.0)  # [A] sensor opening X, Y. Replace with the lens datasheet's shape
 USB_OPEN      = (12.8, 6.8) # [A] USB-C opening width, height (room for the cable's plastic grip)
 USB_BODY      = (8.94, 7.3, 3.26)  # [A] USB-C socket width, depth, height
-WHEEL_D       = 24.0    # [A] UNCONFIRMED wheel diameter
-WHEEL_W       = 6.0     # [A] UNCONFIRMED wheel width
+WHEEL_D       = 24.0    # [A] wheel diameter
+WHEEL_W       = 6.0     # [A] wheel width
+WHEEL_GRIPS   = 32      # [A] grip grooves around the rim
+AXLE_HEX      = 1.6     # [A] axle, across flats. The encoder's hole is 1.72 in the Alps 3D model
+AXLE_END      = 10.5    # [A] axle tip, right of the centre line: through the encoder
+AXLE_STUB     = (2.0, 5.0)  # [A] left axle end: diameter, and its tip from the centre line. Needs a support, not designed yet
 WHEEL_CLR     = 1.0     # [A] clearance around the wheel
 AXIS_H        = 9.0     # [M] Alps encoder shaft height above the board
 ENC_TOP       = 12.6    # [M] Alps encoder top above the board (9 + 3.6)
@@ -291,14 +295,23 @@ P['SW15 encoder'] = box(28.8-BW/2, WY-5.4, Z_PCB1, 34.9-BW/2, WY+5.4, Z_PCB1+ENC
 P['U7 sensor'] = at((OPT[0], OPT[1]), 10.9, 16.2, Z_PCB1, Z_PCB1+3.0)                                                   # [A] height
 P['U7 lens'] = cyl(S(OPT), 19.0, LENS_GAP, Z_PCB0)                                                                      # [A] LM19-LSI
 P['U4 MCU'] = at(bxy('U4'), 15.5, 10.5, Z_PCB1, Z_PCB1+2.06)
-P['wheel (unconfirmed)'] = ycyl(WY, wz, WHEEL_D, -WHEEL_W/2, WHEEL_W/2)
+def make_wheel():
+    h = WHEEL_W/2; rim = ycyl(WY, wz, WHEEL_D, -h, h); rim = rim.makeChamfer(.7, [e for e in rim.Edges if e.Curve.TypeId == 'Part::GeomCircle'])
+    for i in range(WHEEL_GRIPS):                       # grooves across the rim
+        a = 2*math.pi*i/WHEEL_GRIPS; rim = rim.cut(ycyl(WY+math.cos(a)*(WHEEL_D/2+.2), wz+math.sin(a)*(WHEEL_D/2+.2), 1.5, -h-1, h+1))
+    for s in (-1, 1):                                  # hollow on each side, around the hub
+        x0, x1 = sorted((s*(h-1.6), s*(h+1))); rim = rim.cut(ycyl(WY, wz, WHEEL_D-5, x0, x1).cut(ycyl(WY, wz, 6.0, x0-1, x1+1)))
+    r = AXLE_HEX/math.sqrt(3); pts = [V(h-1, WY+r*math.sin(k*math.pi/3), wz+r*math.cos(k*math.pi/3)) for k in range(7)]
+    axle = Part.Face(Part.makePolygon(pts)).extrude(V(AXLE_END-h+1, 0, 0))
+    return rim.fuse([axle, ycyl(WY, wz, AXLE_STUB[0], -AXLE_STUB[1], -h+1)]).removeSplitter()
+wheel = P['wheel'] = make_wheel()
 allp = dict(P)
 for i, s in enumerate(bs.Solids):
     b = s.BoundBox; c = b.Center; n = 'board.step solid %d @board(%.1f,%.1f)' % (i, c.x+BW/2, c.y-YB)
     allp['PCB' if b.XLength > 40 else n] = s
 
 # ------------------------------- checks -----------------------------
-say('\nSOLIDS (1 each expected): top %d (valid %s), base %d (valid %s)' % (len(top_shell.Solids), top_shell.isValid(), len(base.Solids), base.isValid()))
+say('\nSOLIDS (1 each expected): top %d (valid %s), base %d (valid %s), wheel %d (valid %s)' % (len(top_shell.Solids), top_shell.isValid(), len(base.Solids), base.isValid(), len(wheel.Solids), wheel.isValid()))
 say('Outer size: %.2f x %.2f x %.2f (height incl. feet %.2f)' % (top_shell.BoundBox.XLength, top_shell.BoundBox.YLength, top_shell.BoundBox.ZLength, top_shell.BoundBox.ZMax))
 say('\nOVERLAPS (volume mm3):'); bad = 0
 v = top_shell.common(base).Volume
@@ -309,10 +322,14 @@ for m, t in (('top shell', top_shell), ('base', base)):
     for n, s in allp.items():
         v = s.common(t).Volume
         if v > 1e-3: say('  %s / %s: %.3f' % (n, m, v)); bad += 1
+for n, s in allp.items():                              # the axle passes through the real encoder model
+    if n != 'wheel' and n not in P:
+        v = s.common(wheel).Volume
+        if v > 1e-3: say('  %s / wheel: %.3f' % (n, v)); bad += 1
 say('  none' if not bad else '  %d overlap(s)' % bad)
 say('\nSMALLEST GAPS (mm):')
 pcb = allp['PCB']
-for n in ['SW9 main switch','SW10 main switch','SW13 DPI switch','J1 USB-C','SW15 encoder','U7 sensor','U4 MCU','wheel (unconfirmed)']:
+for n in ['SW9 main switch','SW10 main switch','SW13 DPI switch','J1 USB-C','SW15 encoder','U7 sensor','U4 MCU','wheel']:
     say('  %-20s to top shell %.2f' % (n, P[n].distToShape(top_shell)[0]))
 say('  lens stand-in to base %.2f (0 = rests on it), to standoffs/hooks clear' % P['U7 lens'].distToShape(base)[0])
 b = pcb.BoundBox
@@ -322,7 +339,8 @@ say('  board to wall anywhere %.2f; rear %.2f' % (pcb.distToShape(WALLS)[0], pcb
 for r in ('SW11', 'SW12'):
     q = [s for n, s in allp.items() if n.startswith('board.step') and abs(s.BoundBox.Center.x+BW/2-2) < 1.5 and abs(s.BoundBox.Center.y-YB-bxy(r)[1]) < 1]
     if q: say('  %s side switch to wall %.2f' % (r, min(s.distToShape(top_shell)[0] for s in q)))
-say('  wheel to PCB slot %.2f, wheel to base %.2f' % (P['wheel (unconfirmed)'].distToShape(pcb)[0], P['wheel (unconfirmed)'].distToShape(base)[0]))
+say('  wheel to PCB slot %.2f, wheel to base %.2f' % (P['wheel'].distToShape(pcb)[0], P['wheel'].distToShape(base)[0]))
+say('  wheel axle in the encoder hole: %.2f across flats in 1.72' % AXLE_HEX)
 say('  wheel above the shell: %.2f straight up, %.2f measured square to the slope' % (wz+WHEEL_D/2-top(WY), WHEEL_D/2-min(math.hypot(y-WY, top(y)-wz) for y in np.linspace(WY-15, WY+15, 301))))
 say('  shell above the USB opening, thinnest: %.2f' % min(Part.makeLine(V(x, y, uz), V(x, y, 40)).common(top_shell).Length for x in (-6, 0, 6) for y in np.arange(LENGTH-6, top_shell.BoundBox.YMax-.3, .25)))
 say('  on/off slider tip to the outside of the shell %.2f' % (pw-abs(S(bxy('SW16', 0, 2.85))[0])))
@@ -338,7 +356,7 @@ def clean_mesh(s):                                     # finer and finer until n
         m = MeshPart.meshFromShape(Shape=s.copy(), LinearDeflection=tol, AngularDeflection=ang, Relative=False)
         if m.isSolid() and not m.hasSelfIntersections(): break
     return m
-MT, MB = clean_mesh(top_shell), clean_mesh(base)
+MT, MB, MW = clean_mesh(top_shell), clean_mesh(base), clean_mesh(wheel)
 def tris(m): return np.array([[p for p in f.Points] for f in m.Facets], float)
 def thickness(T, name, seed=1, n=6000):
     """ray from random surface points, inwards along the normal, to the opposite face"""
@@ -373,10 +391,10 @@ for r in ('SW11', 'SW12'):                             # placeholder marks, not 
 x, y = S(padmid('SW13')); put('MARK_DPI_button', cyl((x, y), 5, top(y), top(y)+1))
 if KEEP: put('MARK_antenna_keepout', box(KEEP[0]-BW/2, KEEP[1]+YB, Z_PCB1, KEEP[2]-BW/2, KEEP[3]+YB, Z_PCB1+3))
 doc.recompute(); doc.saveAs(os.path.join(OUT, 'shell.FCStd'))
-top_shell.exportStep(os.path.join(OUT, 'top_shell.step')); base.exportStep(os.path.join(OUT, 'base.step'))
-MT.write(os.path.join(OUT, 'top_shell.stl')); MB.write(os.path.join(OUT, 'base.stl'))
-say('\nSTL watertight: top %s, base %s' % (MT.isSolid(), MB.isSolid()))
-say('STL self-intersections: top %s, base %s' % (MT.hasSelfIntersections(), MB.hasSelfIntersections()))
+top_shell.exportStep(os.path.join(OUT, 'top_shell.step')); base.exportStep(os.path.join(OUT, 'base.step')); wheel.exportStep(os.path.join(OUT, 'wheel.step'))
+MT.write(os.path.join(OUT, 'top_shell.stl')); MB.write(os.path.join(OUT, 'base.stl')); MW.write(os.path.join(OUT, 'wheel.stl'))
+say('\nSTL watertight: top %s, base %s, wheel %s' % (MT.isSolid(), MB.isSolid(), MW.isSolid()))
+say('STL self-intersections: top %s, base %s, wheel %s' % (MT.hasSelfIntersections(), MB.hasSelfIntersections(), MW.hasSelfIntersections()))
 say('Volume, STEP / STL: top %.0f / %.0f, base %.0f / %.0f mm3' % (top_shell.Volume, MT.Volume, base.Volume, MB.Volume))
 
 stage('files written')

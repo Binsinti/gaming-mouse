@@ -11,8 +11,8 @@ The script reads the KiCad board without changing it and replaces the files in `
 | File in `v8` | What it is |
 |---|---|
 | `shell.FCStd` | FreeCAD model with the shell, base and board |
-| `top_shell.stl`, `base.stl` | For printing |
-| `top_shell.step`, `base.step` | For editing in other CAD programs |
+| `top_shell.stl`, `base.stl`, `wheel.stl` | For printing |
+| `top_shell.step`, `base.step`, `wheel.step` | For editing in other CAD programs |
 | `check_report.txt` | Fit, overlap and wall thickness results |
 
 ## Measure before a final print
@@ -21,7 +21,7 @@ The script reads the KiCad board without changing it and replaces the files in `
 |---|---|---|
 | `LENS_TO_PCB` | 3.4 mm | **Critical.** It sets the height of the whole board and is an assumption. Measure it with the real sensor and lens |
 | `SENSOR_OPEN` | 9 × 12 mm | Copy the opening from the lens datasheet |
-| `WHEEL_D`, `WHEEL_W` | 24 × 6 mm | No wheel chosen yet. It needs a shaft that fits the encoder |
+| `AXLE_HEX` | 1.6 mm | The six-sided hole in the Alps encoder's 3D model is 1.72 mm. Test the fit with the real encoder |
 | `SW_H` | 7.35 mm | Measure a real main switch |
 | `FOOT_T` | 0.8 mm | Use the thickness of the feet you buy |
 | `USB_OPEN` | 12.8 × 6.8 mm | Check it against your cable's plastic grip |
@@ -30,6 +30,7 @@ The script reads the KiCad board without changing it and replaces the files in `
 ## Known limits
 
 - The check report finds no overlaps, but a few spots of the top shell are thin: 0.57 mm at the thinnest, against 1.6 mm normally.
+- The wheel's axle turns the encoder on the right. Nothing holds its left end yet, and the scroll click isn't worked out.
 - Side buttons, DPI button, wheel support, battery space and feet recesses are not done.
 - Button feel, hook strength and hinge life are not calculated.
 
@@ -38,6 +39,7 @@ The script reads the KiCad board without changing it and replaces the files in `
 - Use PETG or nylon rather than PLA, because the buttons and hooks bend.
 - **Base:** flat side down, no supports.
 - **Top shell:** open side down, with tree supports inside. The chin and tail may need them too. Keep supports out of the button gaps.
+- **Wheel:** flat on its left side, with supports. The axle is only 1.6 mm thick, so resin or a metal axle may be needed.
 - Print the base first, and check that the board, lens and USB-C fit.
 
 ## Assembly

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaming mouse V1: a wireless mouse designed from scratch</title>
+<meta name="description" content="The circuit, board, printed shell and test program for a wireless gaming mouse. Designed in KiCad and FreeCAD, not built yet.">
+<link rel="icon" href="img/icon.svg">
+<link rel="preload" href="fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Martian Mono";src:url(fonts/martian-mono.woff2) format("woff2");font-weight:400 700;font-stretch:75% 112.5%;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+/* KiCad's own colors: paper and frame from the schematic, red and blue from the front and back copper. */
+:root{color-scheme:light;--paper:#f5f4ef;--frame:#840000;--red:#c83434;--blue:#3d6fb4;--ink:#1b1d22;--soft:#4d5058;--line:#cfcabd}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--paper);color:var(--ink);font:17px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Martian Mono",ui-monospace,monospace;font-stretch:75%;font-weight:700;line-height:1.08;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(38px,5.3vw,74px)}
+h2{font-size:clamp(28px,3.3vw,44px);margin-bottom:20px}
+h3{font-size:20px;margin-bottom:6px}
+p,li,dd{max-width:62ch;color:var(--soft)}
+a{color:inherit;text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+img{display:block;max-width:100%;height:auto}
+.wrap{max-width:1240px;margin:auto;padding-inline:clamp(18px,5vw,60px)}
+section{padding-block:clamp(52px,7vw,96px)}
+
+/* The drawing sheet */
+.sheet{margin:clamp(8px,1.4vw,20px);border:1px solid var(--frame);outline:1px solid var(--frame);outline-offset:-22px;padding:22px;position:relative}
+.zone{position:absolute;left:0;right:0;height:22px;display:flex;justify-content:space-around;font:600 13px/22px "Martian Mono",monospace;color:var(--frame)}
+.zone.t{top:0}.zone.b{bottom:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:0 24px}
+.say{display:flex;flex-direction:column;justify-content:center;padding:clamp(22px,4vw,56px)}
+.say p{font-size:20px;line-height:1.5;margin:22px 0 28px}
+.go a{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;background:var(--frame);color:#fff;font-weight:600;text-decoration:none}
+.go a:hover{text-decoration:underline}
+.view{padding:10px 24px 118px 0;position:relative}
+.stack{position:relative;max-width:620px;margin:auto;aspect-ratio:1200/1460;--o:1}
+.stack img{position:absolute;left:0;top:20.5%;width:100%;transition:transform .12s linear}
+.stack .base{transform:translateY(calc(var(--o)*34.8%))}
+.stack .tip{opacity:calc(1 - var(--o)*6)}
+.stack .pcb,.stack .tip{transform:translateY(calc(var(--o)*-1%))}
+.stack .top{transform:translateY(calc(var(--o)*-34.8%))}
+.pull{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;max-width:620px;margin:4px auto 0;font-weight:600}
+.pull input{flex:1 1 200px;height:44px;accent-color:var(--frame);cursor:pointer}
+.block{position:absolute;right:22px;bottom:22px;display:grid;grid-template-columns:repeat(4,auto);border:1px solid var(--frame);border-width:1px 0 0 1px;margin:0;background:var(--paper)}
+.block div{padding:7px 16px 8px;border-left:1px solid var(--frame)}.block div:first-child{border:0}
+.block dt{font-size:13px;color:var(--frame)}.block dd{font-weight:600;color:var(--ink);white-space:nowrap}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,6vw,88px)}
+.two p+p{margin-top:12px}
+.copper{display:grid;grid-template-columns:1fr 1fr}
+.copper figure{color:#fff;padding:clamp(36px,5vw,72px) clamp(18px,5vw,72px);display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:end}
+.copper figure:first-child{background:#a82626;justify-content:end}.copper figure+figure{background:#2f5c9c}
+.copper img{background:#fff;padding:8px}
+.copper p{color:#fff}.copper h3{font-size:26px}
+.parts{display:grid;grid-template-columns:repeat(2,1fr);gap:0 clamp(28px,6vw,88px)}
+.parts div,.spec div{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+dt{font-weight:600}dd{margin:0}
+.shell{background:#fff}
+.shell .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(24px,5vw,72px);align-items:center}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);margin:28px 0 20px;border-top:3px solid var(--frame)}
+.nums div{padding:18px 18px 0 0}.nums dd{font:700 clamp(44px,6vw,84px)/1 "Martian Mono",monospace;font-stretch:75%;letter-spacing:-.05em;color:var(--frame)}
+.nums div{display:flex;flex-direction:column-reverse;justify-content:flex-end}.nums dt{margin-top:8px}
+ul.plain{padding-left:20px;display:grid;gap:10px}
+.learned{background:var(--frame)}.learned h2,.learned strong{color:#fff}.learned p,.learned li{color:#f6dedb}
+footer{padding-block:42px}footer p{font-size:15px;max-width:88ch}footer p+p{margin-top:8px}
+@media(max-width:1000px){.copper{grid-template-columns:1fr}.copper figure:first-child{justify-content:start}}
+@media(max-width:860px){.hero,.two,.parts,.shell .wrap{grid-template-columns:minmax(0,1fr)}.say{padding:26px 14px 10px}.view{padding:0 12px 20px}.nums{grid-template-columns:1fr 1fr}
+ .block{position:static;grid-template-columns:1fr 1fr;border-width:1px 1px 0 1px}.block div{border-left:0;border-bottom:1px solid var(--frame)}.block div:nth-child(even){border-left:1px solid var(--frame)}.block dd{white-space:normal}}
+@media(max-width:480px){.parts div,.spec div{grid-template-columns:112px 1fr}.copper figure{grid-template-columns:1fr}.copper img{max-width:230px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<!-- site-nav -->
+<header class="sheet">
+  <div class="zone t" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+  <div class="hero">
+    <div class="say">
+      <h1>A wireless gaming mouse, from scratch</h1>
+      <p>I designed the circuit, the board, a shell to 3D print, and a program to test the first one. Everything is open to look at.</p>
+      <p class="go" style="margin:0"><a href="https://github.com/Binsinti/gaming-mouse">See the files</a></p>
+    </div>
+    <div class="view">
+      <div class="stack" id="stack" role="img" aria-label="The mouse taken apart: a red top shell, the green circuit board with its scroll wheel, and a blue base">
+        <img class="base" src="img/base.webp" width="1200" height="860" alt="">
+        <img class="pcb" src="img/board.webp" width="1200" height="860" alt="">
+        <img class="top" src="img/top.webp" width="1200" height="860" alt="">
+        <img class="tip" src="img/wheel.webp" width="1200" height="860" alt="">
+      </div>
+      <label class="pull" for="open">Take it apart <input id="open" type="range" min="0" max="100" value="100"></label>
+    </div>
+  </div>
+  <dl class="block">
+    <div><dt>Title</dt><dd>Gaming mouse V1</dd></div>
+    <div><dt>Board</dt><dd>48 × 90 mm, 2 layers</dd></div>
+    <div><dt>Drawn in</dt><dd>KiCad 10, FreeCAD</dd></div>
+    <div><dt>Status</dt><dd>Designed, not built</dd></div>
+  </dl>
+  <div class="zone b" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+</header>
+
+<main>
+<section>
+  <div class="wrap two">
+    <div><h2>The problem</h2>
+      <p>A mouse looks simple, but a wireless one has to fit a radio, a motion sensor, a battery charger and a set of switches into a shape that suits a hand. Each part limits the others: move a switch and the shell no longer fits.</p></div>
+    <div><h2>The solution</h2>
+      <p>Design all of it together. The shell script reads the hole and switch positions from the board file, so a change to the board carries over to the shell.</p>
+      <p>A second script checks that the board, the firmware and the parts list still agree.</p></div>
+  </div>
+</section>
+
+<div class="copper">
+  <figure><img src="img/front.webp" width="720" height="1343" alt="The front copper layer of the board, in red"><figcaption><h3>Front copper</h3><p>The sensor sits near the middle, over a cutout. The radio module is at the right edge, with no copper under its antenna.</p></figcaption></figure>
+  <figure><img src="img/back.webp" width="720" height="1345" alt="The back copper layer of the board, in blue"><figcaption><h3>Back copper</h3><p>Mostly one sheet of ground, with some tracks crossing it. The programming pads are at the bottom right.</p></figcaption></figure>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Key features</h2>
+    <dl class="parts">
+      <div><dt>Radio</dt><dd>Nordic nRF52840 in a Raytac module, able to do Bluetooth and 2.4 GHz</dd></div>
+      <div><dt>Tracking</dt><dd>PixArt PAW3395 motion sensor</dd></div>
+      <div><dt>Charging</dt><dd>USB-C, with a chip that can run the mouse while it charges</dd></div>
+      <div><dt>Power</dt><dd>Separate 3.0 V and 1.9 V supplies, and an on/off switch</dd></div>
+      <div><dt>Buttons</dt><dd>Left, right, two side buttons, DPI and scroll click</dd></div>
+      <div><dt>Wheel</dt><dd>Alps encoder, 24 steps per turn</dd></div>
+      <div><dt>Protection</dt><dd>Static and voltage-spike protection on the USB port</dd></div>
+      <div><dt>First power-up</dt><dd>A test program that checks buttons, wheel, sensor and battery over USB</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="shell">
+  <div class="wrap">
+    <img src="img/see.webp" width="1200" height="860" alt="The assembled mouse with a see-through red shell, showing the board on its base">
+    <div><h2>A shell that follows the board</h2>
+      <p>The shell is not drawn by hand. A Python script builds it in FreeCAD from a list of sizes: two shell parts and a wheel to print, about 62 × 118 × 39 mm.</p>
+      <p style="margin-top:12px">The script also measures its own work. It found no parts overlapping, but it did find thin spots in the top shell, 0.57 mm where the wall should be 1.6 mm. Those still need fixing.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What has been checked</h2>
+    <dl class="nums">
+      <div><dt>errors from KiCad's rule checks</dt><dd>0</dd></div>
+      <div><dt>warnings, explained in the readme</dt><dd>7</dd></div>
+      <div><dt>firmware pins matched to the schematic</dt><dd>14</dd></div>
+      <div><dt>parts matched to the parts list</dt><dd>54</dd></div>
+    </dl>
+    <p>These checks run on a computer. They show that the design is consistent, not that a real board works.</p>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap two">
+    <div><h2>Tech used</h2>
+      <dl class="spec">
+        <div><dt>Circuit, board</dt><dd>KiCad 10, tracks routed with FreeRouting</dd></div>
+        <div><dt>Shell</dt><dd>Python in FreeCAD</dd></div>
+        <div><dt>Firmware</dt><dd>C on Zephyr</dd></div>
+        <div><dt>Checks</dt><dd>Python with KiCad's command line, and C tests for the buttons and wheel</dd></div>
+      </dl></div>
+    <div><h2>Known limits</h2>
+      <ul class="plain">
+        <li>No board has been ordered and no shell has been printed.</li>
+        <li>The program only tests the hardware. It doesn't move a cursor yet.</li>
+        <li>The battery hasn't been chosen. The scroll wheel is drawn, but its left support isn't.</li>
+        <li>The side and DPI buttons still need openings in the shell.</li>
+      </ul></div>
+  </div>
+</section>
+
+<section class="learned">
+  <div class="wrap">
+    <h2>What I learned</h2>
+    <ul class="plain">
+      <li><strong>One small change moves everything.</strong> The sensor sets the height of the board, and the board sets the shape of the shell. That is why the shell script reads positions from the board file.</li>
+      <li><strong>Passing checks is not the same as working.</strong> The board has 0 rule errors, but measuring the shell still found walls of 0.57 mm where they should be 1.6 mm. Only a real one will show the rest.</li>
+      <li><strong>Let the computer compare.</strong> The design lives in a schematic, a parts list and the firmware. A script now checks that all 14 pins and 54 parts agree, so a mismatch can't slip by.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="https://github.com/Binsinti/gaming-mouse">github.com/Binsinti/gaming-mouse</a></p>
+    <p>The pictures are computer renders of the project's own files. The PAW3395 footprint comes from <a href="https://github.com/badjeff/paw3395-pcb">badjeff/paw3395-pcb</a> under CERN-OHL-P v2. Other downloaded symbols and models belong to their makers.</p>
+  </div>
+</footer>
+<script>
+{
+  const stack = document.getElementById("stack"), open = document.getElementById("open");
+  const set = () => stack.style.setProperty("--o", open.value / 100);
+  open.addEventListener("input", set);
+  set(); // Browsers may restore the slider after a reload.
+}
+</script>
+</body>
+</html>

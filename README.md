@@ -27,7 +27,7 @@ A wireless gaming mouse designed from scratch: the circuit, the board, a 3D-prin
 - [Parts list (CSV)](docs/bom.csv)
 - [Top view](docs/board-top.png) and [routing on both sides](docs/routing.png)
 
-KiCad's design rule check reports no errors, no unconnected pins and no differences between schematic and board. Two custom rules allow tighter spacing at the sensor cutout (0.45 mm) and the USB-C locating holes (about 0.2 mm). **Confirm both with the board maker before ordering.**
+KiCad's rule checks report no errors, no unconnected pins and no differences between schematic and board. They do give seven warnings: five footprints differ from their library copies, and two are about the ground pins of the charging chip. Two custom rules allow tighter spacing at the sensor cutout (0.45 mm) and the USB-C locating holes (about 0.2 mm). **Confirm both with the board maker before ordering.**
 
 Tracks were routed with FreeRouting, then checked in KiCad.
 
@@ -35,7 +35,7 @@ Tracks were routed with FreeRouting, then checked in KiCad.
 
 ![Shell from several angles, with the board inside](shell-cad/v8/preview.png)
 
-Two printed parts, about 62 × 118 × 39 mm. A Python script builds them in FreeCAD and reads the hole and switch positions from the KiCad board, so the script can be rerun when the board changes. See [shell-cad](shell-cad/README.md).
+Two printed parts, about 62 × 118 × 39 mm, and a 24 mm scroll wheel. A Python script builds them in FreeCAD and reads the hole and switch positions from the KiCad board, so the script can be rerun when the board changes. See [shell-cad](shell-cad/README.md).
 
 ## The firmware
 
@@ -45,11 +45,19 @@ A Zephyr program for checking a newly built board: buttons, wheel, sensor connec
 
 Open `GAMING-MOUSE-V1.kicad_pro` in KiCad 10. The project's own symbols and footprints are in `lib`, along with the 3D models that KiCad doesn't supply.
 
+## Check it
+
+```
+python tools/check.py
+```
+
+This reruns KiCad's checks, compares the firmware's 14 pins and the parts list with the schematic, and runs the button and wheel tests. It changes nothing. It needs KiCad 10, and a C compiler for the last part.
+
 ## Still to do
 
 - Measure the height between the sensor lens and the board. The shell uses an assumed 3.4 mm.
-- Choose a battery and a scroll wheel. Neither is settled, and the shell has no battery space reserved.
-- Add shell openings for the side and DPI buttons, a support for the wheel, and recesses for the feet.
+- Choose a battery. The shell has no space reserved for one.
+- Add shell openings for the side and DPI buttons, a support for the left end of the wheel's axle, and recesses for the feet.
 - Order a board and run the hardware test.
 - Write the real firmware: tracking, USB mouse and wireless.
 

@@ -1,0 +1,20 @@
+# Button and wheel logic tests, on every push to main and every pull request. KiCad's checks are not
+# included: run tools/check.py on a computer that has KiCad.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware-logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: cc -Wall -Wextra -Ifirmware/src firmware/tests/test_input_logic.c -o input_test
+      - run: ./input_test

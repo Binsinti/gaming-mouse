@@ -16,7 +16,7 @@ Lens-to-surface gap: feet 0.80 + base 1.60 - recess 0.00 = 2.40 (PixArt 2.2-2.6)
 Heights above desk: base top 2.40, board 5.80-7.40
 Outer body valid True, cavity valid True
 
-SOLIDS (1 each expected): top 1 (valid True), base 1 (valid True)
+SOLIDS (1 each expected): top 1 (valid True), base 1 (valid True), wheel 1 (valid True)
 Outer size: 62.34 x 117.78 x 38.28 (height incl. feet 39.18)
 
 OVERLAPS (volume mm3):
@@ -30,14 +30,15 @@ SMALLEST GAPS (mm):
   SW15 encoder         to top shell 1.64
   U7 sensor            to top shell 21.46
   U4 MCU               to top shell 3.49
-  wheel (unconfirmed)  to top shell 1.00
+  wheel                to top shell 1.00
   lens stand-in to base 0.00 (0 = rests on it), to standoffs/hooks clear
   board left  edge to wall 3.01
   board right edge to wall 3.01
   board to wall anywhere 0.47; rear 10.62
   SW11 side switch to wall 3.56
   SW12 side switch to wall 3.26
-  wheel to PCB slot 0.79, wheel to base 2.00
+  wheel to PCB slot 1.00, wheel to base 2.02
+  wheel axle in the encoder hole: 1.60 across flats in 1.72
   wheel above the shell: 1.20 straight up, 2.21 measured square to the slope
   shell above the USB opening, thinnest: 1.23
   on/off slider tip to the outside of the shell 4.58
@@ -67,6 +68,6 @@ WALL THICKNESS (sampled, between facing surfaces):
      thin near X-24 Y78 Z30: 1.09 (1 samples)
   base: median 1.60, 1st percentile 1.20, minimum 1.20; 0.0% of samples under 1.2
 
-STL watertight: top True, base True
-STL self-intersections: top False, base False
+STL watertight: top True, base True, wheel True
+STL self-intersections: top False, base False, wheel False
 Volume, STEP / STL: top 19951 / 19951, base 9957 / 9959 mm3
