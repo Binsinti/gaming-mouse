@@ -11,8 +11,8 @@ The script reads the KiCad board without changing it and replaces the files in `
 | File in `v8` | What it is |
 |---|---|
 | `shell.FCStd` | FreeCAD model with the shell, base and board |
-| `top_shell.stl`, `base.stl`, `wheel.stl`, `power_slider.stl` | For printing |
-| `top_shell.step`, `base.step`, `wheel.step`, `power_slider.step` | For editing in other CAD programs |
+| `top_shell.stl`, `base.stl`, `wheel.stl`, `power_slider.stl`, `side_caps.stl` | For printing |
+| `top_shell.step`, `base.step`, `wheel.step`, `power_slider.step`, `side_caps.step` | For editing in other CAD programs |
 | `check_report.txt` | Fit, overlap and wall thickness results |
 
 ## Measure before a final print
@@ -23,6 +23,7 @@ The script reads the KiCad board without changing it and replaces the files in `
 | `SENSOR_OPEN` | 9 × 12 mm | Copy the opening from the lens datasheet |
 | `AXLE_HEX` | 1.6 mm | The six-sided hole in the Alps encoder's 3D model is 1.72 mm. Test the fit with the real encoder |
 | `SW_H` | 7.35 mm | Measure a real main switch |
+| `SIDE_KNOB` | 23.95 mm | Where the side switches' knobs end, from their 3D model. It sets the 0.1 mm gap to the buttons |
 | `PWR_TRAVEL` | 2.0 mm | How far the on/off switch's lever moves. An assumption: check the switch's datasheet |
 | `FOOT_T` | 0.8 mm | Use the thickness of the feet you buy |
 | `USB_OPEN` | 12.8 × 6.8 mm | Check it against your cable's plastic grip |
@@ -32,7 +33,7 @@ The script reads the KiCad board without changing it and replaces the files in `
 
 - The check report finds no overlaps, but a few spots of the top shell are thin: 0.57 mm at the thinnest, against 1.6 mm normally.
 - The wheel's axle turns the encoder on the right. Nothing holds its left end yet, and the scroll click isn't worked out.
-- Side buttons, DPI button, wheel support, battery space and feet recesses are not done.
+- DPI button, wheel support, battery space and feet recesses are not done.
 - Button feel, hook strength and hinge life are not calculated.
 
 ## Printing
@@ -46,7 +47,8 @@ The script reads the KiCad board without changing it and replaces the files in `
 ## Assembly
 
 1. Hook the power slider onto the board's left edge, with its notch over the switch's lever. Lower the board, lens and slider onto the base together, so the slider's pad drops into its slot, then fit two M2 × 5 screws at the front, from above.
-2. Press the shell on until the two front hooks click.
-3. Fit two M2 × 10 screws at the rear, from below.
+2. Glue the two side caps into the holes in the side buttons. Keep glue out of the gaps, or the buttons won't move.
+3. Press the shell on until the two front hooks click.
+4. Fit two M2 × 10 screws at the rear, from below.
 
 Keep metal, including the battery, away from the antenna: right side, 28 to 54 mm from the rear.
