@@ -38,7 +38,8 @@ section{padding-block:clamp(52px,7vw,96px)}
 .stack{position:relative;max-width:620px;margin:auto;aspect-ratio:1200/1460;--o:1}
 .stack img{position:absolute;left:0;top:20.5%;width:100%;transition:transform .12s linear}
 .stack .base{transform:translateY(calc(var(--o)*34.8%))}
-.stack .pcb{transform:translateY(calc(var(--o)*-1%))}
+.stack .tip{opacity:calc(1 - var(--o)*6)}
+.stack .pcb,.stack .tip{transform:translateY(calc(var(--o)*-1%))}
 .stack .top{transform:translateY(calc(var(--o)*-34.8%))}
 .pull{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;max-width:620px;margin:4px auto 0;font-weight:600}
 .pull input{flex:1 1 200px;height:44px;accent-color:var(--frame);cursor:pointer}
@@ -82,10 +83,11 @@ footer{padding-block:42px}footer p{font-size:15px;max-width:88ch}footer p+p{marg
       <p class="go" style="margin:0"><a href="https://github.com/Binsinti/gaming-mouse">See the files</a></p>
     </div>
     <div class="view">
-      <div class="stack" id="stack" role="img" aria-label="The mouse taken apart: a red top shell, the green circuit board, and a blue base">
+      <div class="stack" id="stack" role="img" aria-label="The mouse taken apart: a red top shell, the green circuit board with its scroll wheel, and a blue base">
         <img class="base" src="img/base.webp" width="1200" height="860" alt="">
         <img class="pcb" src="img/board.webp" width="1200" height="860" alt="">
         <img class="top" src="img/top.webp" width="1200" height="860" alt="">
+        <img class="tip" src="img/wheel.webp" width="1200" height="860" alt="">
       </div>
       <label class="pull" for="open">Take it apart <input id="open" type="range" min="0" max="100" value="100"></label>
     </div>
@@ -166,7 +168,7 @@ footer{padding-block:42px}footer p{font-size:15px;max-width:88ch}footer p+p{marg
       <ul class="plain">
         <li>No board has been ordered and no shell has been printed.</li>
         <li>The program only tests the hardware. It doesn't move a cursor yet.</li>
-        <li>The battery and the scroll wheel haven't been chosen.</li>
+        <li>The battery hasn't been chosen. The scroll wheel is drawn, but its left support isn't.</li>
         <li>The side and DPI buttons still need openings in the shell.</li>
       </ul></div>
   </div>

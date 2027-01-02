@@ -35,7 +35,7 @@ Tracks were routed with FreeRouting, then checked in KiCad.
 
 ![Shell from several angles, with the board inside](shell-cad/v8/preview.png)
 
-Two printed parts, about 62 × 118 × 39 mm. A Python script builds them in FreeCAD and reads the hole and switch positions from the KiCad board, so the script can be rerun when the board changes. See [shell-cad](shell-cad/README.md).
+Two printed parts, about 62 × 118 × 39 mm, and a 24 mm scroll wheel. A Python script builds them in FreeCAD and reads the hole and switch positions from the KiCad board, so the script can be rerun when the board changes. See [shell-cad](shell-cad/README.md).
 
 ## The firmware
 
@@ -56,8 +56,8 @@ This reruns KiCad's checks, compares the firmware's 14 pins and the parts list w
 ## Still to do
 
 - Measure the height between the sensor lens and the board. The shell uses an assumed 3.4 mm.
-- Choose a battery and a scroll wheel. Neither is settled, and the shell has no battery space reserved.
-- Add shell openings for the side and DPI buttons, a support for the wheel, and recesses for the feet.
+- Choose a battery. The shell has no space reserved for one.
+- Add shell openings for the side and DPI buttons, a support for the left end of the wheel's axle, and recesses for the feet.
 - Order a board and run the hardware test.
 - Write the real firmware: tracking, USB mouse and wireless.
 
