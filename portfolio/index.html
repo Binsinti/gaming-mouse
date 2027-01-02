@@ -66,6 +66,7 @@ ul.plain{padding-left:20px;display:grid;gap:10px}
 .learned{background:var(--frame)}.learned h2,.learned strong{color:#fff}.learned p,.learned li{color:#f6dedb}
 footer{padding-block:42px}footer p{font-size:15px;max-width:88ch}footer p+p{margin-top:8px}
 @media(max-width:1000px){.copper{grid-template-columns:1fr}.copper figure:first-child{justify-content:start}}
+.shell .under{margin-top:clamp(36px,5vw,72px)}.shell .under img{width:min(100%,440px);justify-self:center}
 @media(max-width:860px){.hero,.two,.parts,.shell .wrap{grid-template-columns:minmax(0,1fr)}.say{padding:26px 14px 10px}.view{padding:0 12px 20px}.nums{grid-template-columns:1fr 1fr}
  .block{position:static;grid-template-columns:1fr 1fr;border-width:1px 1px 0 1px}.block div{border-left:0;border-bottom:1px solid var(--frame)}.block div:nth-child(even){border-left:1px solid var(--frame)}.block dd{white-space:normal}}
 @media(max-width:480px){.parts div,.spec div{grid-template-columns:112px 1fr}.copper figure{grid-template-columns:1fr}.copper img{max-width:230px}}
@@ -137,8 +138,13 @@ footer{padding-block:42px}footer p{font-size:15px;max-width:88ch}footer p+p{marg
   <div class="wrap">
     <img src="img/see.webp" width="1200" height="860" alt="The assembled mouse with a see-through red shell, showing the board on its base">
     <div><h2>A shell that follows the board</h2>
-      <p>The shell is not drawn by hand. A Python script builds it in FreeCAD from a list of sizes: two shell parts and a wheel to print, about 62 × 118 × 39 mm.</p>
+      <p>The shell is not drawn by hand. A Python script builds it in FreeCAD from a list of sizes: two shell parts, a wheel and an on/off slider to print, about 62 × 118 × 39 mm.</p>
       <p style="margin-top:12px">The script also measures its own work. It found no parts overlapping, but it did find thin spots in the top shell, 0.57 mm where the wall should be 1.6 mm. Those still need fixing.</p></div>
+  </div>
+  <div class="wrap under">
+    <img src="img/under.webp" width="1000" height="808" alt="The bottom of the mouse, with the sensor opening in the middle and a small ridged slider beside it" loading="lazy">
+    <div><h2>Power switch underneath</h2>
+      <p>The switch sits on the edge of the board, facing sideways. A printed slider clips around that edge and brings it to the bottom, where it can't be bumped during a game.</p></div>
   </div>
 </section>
 

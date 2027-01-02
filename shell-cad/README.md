@@ -11,8 +11,8 @@ The script reads the KiCad board without changing it and replaces the files in `
 | File in `v8` | What it is |
 |---|---|
 | `shell.FCStd` | FreeCAD model with the shell, base and board |
-| `top_shell.stl`, `base.stl`, `wheel.stl` | For printing |
-| `top_shell.step`, `base.step`, `wheel.step` | For editing in other CAD programs |
+| `top_shell.stl`, `base.stl`, `wheel.stl`, `power_slider.stl` | For printing |
+| `top_shell.step`, `base.step`, `wheel.step`, `power_slider.step` | For editing in other CAD programs |
 | `check_report.txt` | Fit, overlap and wall thickness results |
 
 ## Measure before a final print
@@ -23,6 +23,7 @@ The script reads the KiCad board without changing it and replaces the files in `
 | `SENSOR_OPEN` | 9 × 12 mm | Copy the opening from the lens datasheet |
 | `AXLE_HEX` | 1.6 mm | The six-sided hole in the Alps encoder's 3D model is 1.72 mm. Test the fit with the real encoder |
 | `SW_H` | 7.35 mm | Measure a real main switch |
+| `PWR_TRAVEL` | 2.0 mm | How far the on/off switch's lever moves. An assumption: check the switch's datasheet |
 | `FOOT_T` | 0.8 mm | Use the thickness of the feet you buy |
 | `USB_OPEN` | 12.8 × 6.8 mm | Check it against your cable's plastic grip |
 | `PILOT_D` | 1.6 mm | Test M2 screws in your material first |
@@ -44,7 +45,7 @@ The script reads the KiCad board without changing it and replaces the files in `
 
 ## Assembly
 
-1. Put the lens and board on the base, then fit two M2 × 5 screws at the front, from above.
+1. Hook the power slider onto the board's left edge, with its notch over the switch's lever. Lower the board, lens and slider onto the base together, so the slider's pad drops into its slot, then fit two M2 × 5 screws at the front, from above.
 2. Press the shell on until the two front hooks click.
 3. Fit two M2 × 10 screws at the rear, from below.
 

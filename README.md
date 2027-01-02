@@ -35,7 +35,7 @@ Tracks were routed with FreeRouting, then checked in KiCad.
 
 ![Shell from several angles, with the board inside](shell-cad/v8/preview.png)
 
-Two printed parts, about 62 × 118 × 39 mm, and a 24 mm scroll wheel. A Python script builds them in FreeCAD and reads the hole and switch positions from the KiCad board, so the script can be rerun when the board changes. See [shell-cad](shell-cad/README.md).
+Two printed parts, about 62 × 118 × 39 mm, a 24 mm scroll wheel, and a slider that brings the on/off switch to the bottom. A Python script builds them in FreeCAD and reads the hole and switch positions from the KiCad board, so the script can be rerun when the board changes. See [shell-cad](shell-cad/README.md).
 
 ## The firmware
 

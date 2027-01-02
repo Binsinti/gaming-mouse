@@ -1,4 +1,4 @@
-# 3D-printable shell v8 for GAMING-MOUSE-V1: v7 shape, plus openings for the on/off switch and the charging light (board of 2026-12-31).
+# 3D-printable shell v8 for GAMING-MOUSE-V1: v7 shape, plus an on/off slider underneath and an opening for the charging light (board of 2026-12-31).
 # The surface is our own set of curves below; no product surface is traced or imported.
 # Run:  "C:\Program Files\FreeCAD 26.3\bin\freecadcmd.exe" make_shell_v8.py
 # Axes: X = left(-)/right(+) from the mouse centre line, Y = 0 at the rear .. LENGTH at the front,
@@ -80,9 +80,11 @@ HOOK_L        = 8.0     # [A] hook length
 HOOK_T        = 1.2     # [A] hook thickness
 LIGHT_D       = 1.9     # [A] light hole above the charging LED; takes a piece of clear 1.75 mm filament as a light pipe
 LIGHT_X       = 5.9     # [A] its centre, right of the centre line (LED itself is at 6.2; this keeps clear of the button gap)
-PWR_IN        = (8.0, 4.0)  # [A] on/off switch opening, length x height, inside face
-PWR_OUT       = (11.0, 7.0) # [A] same, outside face: flares out so a fingertip or pen reaches the slider
-PWR_Z         = 0.7     # [A] slider centre above the board
+PWR_LEVER     = (1.3, 0.35, 1.06, 0.8)  # [M] on/off switch lever in its 3D model: width, bottom and top above the board, offset from the middle
+PWR_TRAVEL    = 2.0     # [A] room for the lever to move, end to end. CHECK the switch's datasheet
+PWR_PAD       = (3.6, 6.0)  # [A] thumb pad in the bottom, across x along
+PWR_X         = 22.5    # [A] pad centre, left of the centre line
+PWR_FIT       = 0.2     # [A] gap around the sliding parts
 MIN_FEATURE   = 1.2     # report anything thinner than this
 # ====================================================================
 
@@ -256,9 +258,6 @@ for s in (-1, 1):
     x0, x1 = sorted((s*(STRIP_W/2-G), s*50)); cuts.append(prism(band, x0, x1))          # edge gap
     x0, x1 = sorted((s*(STRIP_W/2-G), s*(STRIP_W/2+G))); cuts.append(prism(above, x0, x1))  # centre gap
 ly = S(bxy('D2'))[1]; cuts.append(cyl((LIGHT_X, ly), LIGHT_D, Z_PCB1+3, 60))          # charging light
-py = S(bxy('SW16'))[1]; pz = Z_PCB1+PWR_Z; pw = half_w(py)                              # on/off switch, left side
-def rect(x, q): return Part.makePolygon([V(x, py+a*q[0]/2, pz+b*q[1]/2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))])
-cuts.append(Part.makeLoft([rect(-(pw-WALL-1.5), PWR_IN), rect(-(pw+.5), PWR_OUT)], True, True))
 def cut_all(s, tools):                                # one at a time, and proven: a combined cut can silently skip tools
     for i, c in enumerate(tools):
         s = s.cut(c); left = s.common(c).Volume
@@ -280,6 +279,20 @@ base = base.fuse(adds).removeSplitter()
 ox, oy = S(OPT); cuts = [box(ox-SENSOR_OPEN[0]/2, oy-SENSOR_OPEN[1]/2, 0, ox+SENSOR_OPEN[0]/2, oy+SENSOR_OPEN[1]/2, Z_BASE1+1)]
 for h in ('H1', 'H2'): cuts += [cyl(S(HOLES[h]), SCREW_D, 0, 20), cyl(S(HOLES[h]), HEAD_D, 0, Z_BASE0+HEAD_H)]
 for h in ('H3', 'H4'): cuts.append(cyl(S(HOLES[h]), PILOT_D, Z_BASE0+MIN_FEATURE, 20))
+_, py = S(bxy('SW16'))                                # on/off slider: clips around the board's left edge and shows in the bottom
+def make_slider():
+    lw, l0, l1, off = PWR_LEVER; f = PWR_FIT; y = py-off; e = -BW/2; pw, pl = PWR_PAD; tip = S(bxy('SW16', 0, 2.85))[0]
+    pad = box(-PWR_X-pw/2, y-pl/2, Z_BASE0+.1, -PWR_X+pw/2, y+pl/2, Z_BASE1+.5)
+    for k in (-1.5, 0, 1.5): pad = pad.cut(ycyl(y+k, Z_BASE0+.1, .8, -PWR_X-pw, -PWR_X+pw))      # grip
+    plate = box(-PWR_X-pw/2-1.2, y-pl/2-PWR_TRAVEL-.6, Z_BASE1+.1, -PWR_X+pw/2+1.2, y+pl/2+PWR_TRAVEL+.6, Z_BASE1+1.5)   # wider than the slot: can't fall out
+    block = box(e+.4, y-pl/2, Z_BASE1+.1, -PWR_X+pw/2, y+pl/2, Z_PCB0-2*f)                        # just under the board: can't lift
+    arm = box(e-2.2, y-2.3, Z_BASE1+.1, e-1.5*f, y+2.3, Z_PCB1+2.0)
+    foot = box(e-2.2, y-2.3, Z_BASE1+.1, -PWR_X, y+2.3, Z_BASE1+1.5)
+    lip = box(e-1.5*f-.1, y-2.3, Z_PCB1+f, tip+1.25, y+2.3, Z_PCB1+2.0)                            # over the board's edge
+    notch = box(e-5, y-lw/2-f/2, Z_PCB1+l0-f-.01, e+5, y+lw/2+f/2, 60).common(box(tip-.4, -99, 0, 0, 200, 60))
+    return pad.fuse([plate, block, arm, foot, lip]).cut(notch).removeSplitter()
+slider = make_slider(); sl = PWR_PAD[1]+PWR_TRAVEL+2*PWR_FIT; sw = PWR_PAD[0]+2*PWR_FIT
+cuts.append(box(-PWR_X-sw/2, py-sl/2, 0, -PWR_X+sw/2, py+sl/2, Z_BASE1+1))
 base = base.cut(cuts).removeSplitter()
 
 stage('base')
@@ -295,6 +308,7 @@ P['SW15 encoder'] = box(28.8-BW/2, WY-5.4, Z_PCB1, 34.9-BW/2, WY+5.4, Z_PCB1+ENC
 P['U7 sensor'] = at((OPT[0], OPT[1]), 10.9, 16.2, Z_PCB1, Z_PCB1+3.0)                                                   # [A] height
 P['U7 lens'] = cyl(S(OPT), 19.0, LENS_GAP, Z_PCB0)                                                                      # [A] LM19-LSI
 P['U4 MCU'] = at(bxy('U4'), 15.5, 10.5, Z_PCB1, Z_PCB1+2.06)
+P['power slider'] = slider
 def make_wheel():
     h = WHEEL_W/2; rim = ycyl(WY, wz, WHEEL_D, -h, h); rim = rim.makeChamfer(.7, [e for e in rim.Edges if e.Curve.TypeId == 'Part::GeomCircle'])
     for i in range(WHEEL_GRIPS):                       # grooves across the rim
@@ -311,7 +325,7 @@ for i, s in enumerate(bs.Solids):
     allp['PCB' if b.XLength > 40 else n] = s
 
 # ------------------------------- checks -----------------------------
-say('\nSOLIDS (1 each expected): top %d (valid %s), base %d (valid %s), wheel %d (valid %s)' % (len(top_shell.Solids), top_shell.isValid(), len(base.Solids), base.isValid(), len(wheel.Solids), wheel.isValid()))
+say('\nSOLIDS (1 each expected): top %d (valid %s), base %d (valid %s), wheel %d (valid %s), slider %d (valid %s)' % (len(top_shell.Solids), top_shell.isValid(), len(base.Solids), base.isValid(), len(wheel.Solids), wheel.isValid(), len(slider.Solids), slider.isValid()))
 say('Outer size: %.2f x %.2f x %.2f (height incl. feet %.2f)' % (top_shell.BoundBox.XLength, top_shell.BoundBox.YLength, top_shell.BoundBox.ZLength, top_shell.BoundBox.ZMax))
 say('\nOVERLAPS (volume mm3):'); bad = 0
 v = top_shell.common(base).Volume
@@ -326,10 +340,16 @@ for n, s in allp.items():                              # the axle passes through
     if n != 'wheel' and n not in P:
         v = s.common(wheel).Volume
         if v > 1e-3: say('  %s / wheel: %.3f' % (n, v)); bad += 1
+real = Part.makeCompound([s for n, s in allp.items() if n not in P and not (abs(s.BoundBox.XMin-S(bxy('SW16', 0, 2.85))[0]) < .1)])   # all but the lever, which moves too
+for d in (-PWR_TRAVEL/2, 0, PWR_TRAVEL/2):              # the slider at both ends and in the middle
+    q = slider.copy(); q.translate(V(0, PWR_LEVER[3]+d, 0))
+    for n, o in (('board', real), ('base', base), ('top shell', top_shell), ('wheel', wheel)):
+        v = q.common(o).Volume
+        if v > 1e-3: say('  power slider at %+.1f / %s: %.3f' % (d, n, v)); bad += 1
 say('  none' if not bad else '  %d overlap(s)' % bad)
 say('\nSMALLEST GAPS (mm):')
 pcb = allp['PCB']
-for n in ['SW9 main switch','SW10 main switch','SW13 DPI switch','J1 USB-C','SW15 encoder','U7 sensor','U4 MCU','wheel']:
+for n in ['SW9 main switch','SW10 main switch','SW13 DPI switch','J1 USB-C','SW15 encoder','U7 sensor','U4 MCU','wheel','power slider']:
     say('  %-20s to top shell %.2f' % (n, P[n].distToShape(top_shell)[0]))
 say('  lens stand-in to base %.2f (0 = rests on it), to standoffs/hooks clear' % P['U7 lens'].distToShape(base)[0])
 b = pcb.BoundBox
@@ -343,7 +363,7 @@ say('  wheel to PCB slot %.2f, wheel to base %.2f' % (P['wheel'].distToShape(pcb
 say('  wheel axle in the encoder hole: %.2f across flats in 1.72' % AXLE_HEX)
 say('  wheel above the shell: %.2f straight up, %.2f measured square to the slope' % (wz+WHEEL_D/2-top(WY), WHEEL_D/2-min(math.hypot(y-WY, top(y)-wz) for y in np.linspace(WY-15, WY+15, 301))))
 say('  shell above the USB opening, thinnest: %.2f' % min(Part.makeLine(V(x, y, uz), V(x, y, 40)).common(top_shell).Length for x in (-6, 0, 6) for y in np.arange(LENGTH-6, top_shell.BoundBox.YMax-.3, .25)))
-say('  on/off slider tip to the outside of the shell %.2f' % (pw-abs(S(bxy('SW16', 0, 2.85))[0])))
+say('  power slider to base %.2f, to board %.2f, pad above the desk %.2f' % (slider.distToShape(base)[0], slider.distToShape(pcb)[0], slider.BoundBox.ZMin))
 say('  hook overlap on ledge %.2f' % (xo+1.1-(hx-1.25)))
 if KEEP:
     k = box(KEEP[0]-BW/2, KEEP[1]+YB, 0, KEEP[2]-BW/2, KEEP[3]+YB, 60)
@@ -356,7 +376,7 @@ def clean_mesh(s):                                     # finer and finer until n
         m = MeshPart.meshFromShape(Shape=s.copy(), LinearDeflection=tol, AngularDeflection=ang, Relative=False)
         if m.isSolid() and not m.hasSelfIntersections(): break
     return m
-MT, MB, MW = clean_mesh(top_shell), clean_mesh(base), clean_mesh(wheel)
+MT, MB, MW, MS = clean_mesh(top_shell), clean_mesh(base), clean_mesh(wheel), clean_mesh(slider)
 def tris(m): return np.array([[p for p in f.Points] for f in m.Facets], float)
 def thickness(T, name, seed=1, n=6000):
     """ray from random surface points, inwards along the normal, to the opposite face"""
@@ -391,10 +411,10 @@ for r in ('SW11', 'SW12'):                             # placeholder marks, not 
 x, y = S(padmid('SW13')); put('MARK_DPI_button', cyl((x, y), 5, top(y), top(y)+1))
 if KEEP: put('MARK_antenna_keepout', box(KEEP[0]-BW/2, KEEP[1]+YB, Z_PCB1, KEEP[2]-BW/2, KEEP[3]+YB, Z_PCB1+3))
 doc.recompute(); doc.saveAs(os.path.join(OUT, 'shell.FCStd'))
-top_shell.exportStep(os.path.join(OUT, 'top_shell.step')); base.exportStep(os.path.join(OUT, 'base.step')); wheel.exportStep(os.path.join(OUT, 'wheel.step'))
-MT.write(os.path.join(OUT, 'top_shell.stl')); MB.write(os.path.join(OUT, 'base.stl')); MW.write(os.path.join(OUT, 'wheel.stl'))
-say('\nSTL watertight: top %s, base %s, wheel %s' % (MT.isSolid(), MB.isSolid(), MW.isSolid()))
-say('STL self-intersections: top %s, base %s, wheel %s' % (MT.hasSelfIntersections(), MB.hasSelfIntersections(), MW.hasSelfIntersections()))
+top_shell.exportStep(os.path.join(OUT, 'top_shell.step')); base.exportStep(os.path.join(OUT, 'base.step')); wheel.exportStep(os.path.join(OUT, 'wheel.step')); slider.exportStep(os.path.join(OUT, 'power_slider.step'))
+MT.write(os.path.join(OUT, 'top_shell.stl')); MB.write(os.path.join(OUT, 'base.stl')); MW.write(os.path.join(OUT, 'wheel.stl')); MS.write(os.path.join(OUT, 'power_slider.stl'))
+say('\nSTL watertight: top %s, base %s, wheel %s, slider %s' % (MT.isSolid(), MB.isSolid(), MW.isSolid(), MS.isSolid()))
+say('STL self-intersections: top %s, base %s, wheel %s, slider %s' % (MT.hasSelfIntersections(), MB.hasSelfIntersections(), MW.hasSelfIntersections(), MS.hasSelfIntersections()))
 say('Volume, STEP / STL: top %.0f / %.0f, base %.0f / %.0f mm3' % (top_shell.Volume, MT.Volume, base.Volume, MB.Volume))
 
 stage('files written')
@@ -418,13 +438,13 @@ def render(items, az, el, W=900, H=620, scale=6.2):
         img[hit] = al*li[hit]+(1-al)*img[hit]
         if al == 1: zb = lz
     return Image.fromarray(img.clip(0, 255).astype('uint8'))
-TT, TB = tris(MT), tris(MB); BD = tris(mesh(bs, .3)); ST = [(tris(mesh(s, .2)), (70, 75, 85) if 'wheel' in n else (190, 150, 60), 1) for n, s in P.items()]
+TT, TB = tris(MT), tris(MB); BD = tris(mesh(bs, .3)); ST = [(tris(mesh(s, .2)), (70, 75, 85) if n in ('wheel', 'power slider') else (190, 150, 60), 1) for n, s in P.items()]
 SH = (120, 160, 205); BC = (90, 95, 105); GR = (40, 130, 80)
-views = [('Left side: on/off opening, light hole', render([(TT, SH, 1), (TB, BC, 1)]+ST[-1:], 150, 30)),
+views = [('Left side, light hole', render([(TT, SH, 1), (TB, BC, 1)]+ST[-1:], 150, 30)),
          ('Shell see-through, board inside', render([(TT, SH, .35), (TB, BC, 1), (BD, GR, 1)]+ST, 145, 32)),
          ('From above, see-through (front at the right)', render([(TT, SH, .35), (TB, BC, 1), (BD, GR, 1)]+ST, 0, 89.9)),
          ('Side (front at the right)', render([(TT, SH, 1), (TB, BC, 1)]+ST[-1:], 0, 0)),
-         ('Front', render([(TT, SH, 1), (TB, BC, 1)]+ST, 90, 6)), ('From above', render([(TT, SH, 1), (TB, BC, 1)]+ST[-1:], 0, 89.9)),]
+         ('Front', render([(TT, SH, 1), (TB, BC, 1)]+ST, 90, 6)), ('From below: on/off slider, sensor opening', render([(TT, SH, 1), (TB, (150, 155, 165), 1)]+ST[-2:], 150, -50)),]
 sheet = Image.new('RGB', (1800, 1860), 'white'); dr = ImageDraw.Draw(sheet)
 for i, (n, im) in enumerate(views): sheet.paste(im, (900*(i % 2), 620*(i//2))); dr.text((900*(i % 2)+15, 620*(i//2)+12), n, fill=(20, 20, 20), font_size=24)
 sheet.save(os.path.join(OUT, 'preview.png'))
